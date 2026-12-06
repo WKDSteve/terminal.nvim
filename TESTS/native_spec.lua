@@ -1,6 +1,9 @@
 ---@diagnostic disable: need-check-nil, undefined-field
 -- need-check-nil and undefined-field are off for the whole file: a nil in a spec body fails the next assertion anyway, and luassert's assert.* and the stubbed vim.* fields are not in the annotations.
 -- TESTS/native_spec.lua -- terminal.backends.native: the backend contract on real windows/jobs.
+-- @timeout case=90000
+-- (real jobs and windows, one case waits up to 60 s for a child Neovim: beside a run of the other system a case took
+-- more than the project's 30 s on Windows; the whole file takes about 8 s when the machine is quiet)
 
 -- Hermetic: no multiplexer variables from the terminal the specs are run in.
 dofile((debug.getinfo(1, "S").source:sub(2):match("^(.*)[/\\]") or ".") .. "/support/env.lua").isolate()
