@@ -13,15 +13,13 @@ return {
       -- Neovim runs inside Kitty with remote control on.
       vim.env.KITTY_LISTEN_ON = "unix:/tmp/kitty-sheet"
       _G.setup({ kitty = { enter_padding = 1, enter_margin = 2, leave_padding = 20, leave_margin = 10 } })
-      ---Whether the `n`th call of the stand-in set the spacing to `padding` and `margin`. A `.cmd` stand-in on Windows
-      ---splits `padding=1` at the `=` (cmd.exe takes it for a separator): there only the call itself is checked.
+      ---Whether the `n`th call of the stand-in set the spacing to `padding` and `margin`, each one argument.
       _G.spacing = function(n, padding, margin)
         local call = _G.fake_calls("kitty")[n]
         if not (call and call.argv[1] == "@" and call.argv[2] == "set-spacing") then
           return false
         end
-        return vim.fn.has("win32") == 1
-          or (call.argv[3] == "padding=" .. padding and call.argv[4] == "margin=" .. margin)
+        return call.argv[3] == "padding=" .. padding and call.argv[4] == "margin=" .. margin
       end]],
     },
 
