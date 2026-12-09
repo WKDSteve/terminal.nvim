@@ -3,3 +3,6 @@
 # Generated module map (docmap.nvim), derived output: `:DocMap`
 # rebuilds it from the current tree in seconds. Deliberately not committed.
 docs/map/
+
+# Agent worktrees (marksman reads only .gitignore)
+.claude/worktrees/
