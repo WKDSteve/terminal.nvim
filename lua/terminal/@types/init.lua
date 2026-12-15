@@ -356,6 +356,7 @@
 ---@field backend string Backend name.
 ---@field bufnr? integer Native backend only.
 ---@field job? integer Native backend only: the terminal channel.
+---@field started_ns? integer Native backend only: `vim.uv.hrtime()` when the job was started.
 ---@field pane? string Multiplexer backends only: the pane id.
 ---@field layout Terminal.Layout
 ---@field exited? boolean

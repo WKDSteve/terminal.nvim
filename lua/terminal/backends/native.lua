@@ -36,27 +36,26 @@ local M = {}
 ---starts the program itself. A field so a spec can take the other branch.
 M.forks = fn.has("win32") == 0
 
+--- How long after its start a terminal job that has drawn nothing may still be this editor's fork before its `exec`.
+--- The fork execs within milliseconds; a second keeps clear of a loaded machine.
+local FORK_WINDOW_MS = 1000
+
 ---@internal
----Whether the process `pid` may still be this editor's fork before its `exec`: a child of this editor under this
----editor's own process name, whose terminal has shown nothing yet. Such a fork still runs this editor's libuv signal
----handlers: the SIGHUP that `jobstop` causes (it closes the pty master) is written into THIS editor's signal pipe,
----and the editor dies of "Caught deadly signal 'SIGHUP'" (terminal.nvim's specs on macOS; the same race is
----described in testing.nvim@29ceecd). A program that runs has its own name or has drawn something.
----@param pid integer|nil
----@param bufnr integer|nil
+---Whether the job of `handle` may still be this editor's fork before its `exec`: started by forking (Linux, macOS)
+---less than FORK_WINDOW_MS ago, and its terminal has shown nothing yet. Such a fork still runs this editor's libuv
+---signal handlers: the SIGHUP that `jobstop` causes (it closes the pty master) is written into THIS editor's signal
+---pipe, and the editor dies of "Caught deadly signal 'SIGHUP'" (terminal.nvim's specs on macOS; the same race is
+---described in testing.nvim@29ceecd). Not asked of the process table: `nvim_get_proc` runs `ps` there.
+---@param handle { started_ns?: integer, bufnr?: integer }
 ---@return boolean
-function M.may_be_unexeced_fork(pid, bufnr)
-  if not M.forks or type(pid) ~= "number" or pid <= 0 then
+function M.may_be_unexeced_fork(handle)
+  if not M.forks or type(handle.started_ns) ~= "number" then
     return false
   end
-  local ok_child, child = pcall(api.nvim_get_proc, pid)
-  local ok_self, self = pcall(api.nvim_get_proc, fn.getpid())
-  if not (ok_child and ok_self and type(child) == "table" and type(self) == "table") then
+  if (vim.uv.hrtime() - handle.started_ns) / 1e6 >= FORK_WINDOW_MS then
     return false
   end
-  if child.ppid ~= fn.getpid() or child.name ~= self.name then
-    return false
-  end
+  local bufnr = handle.bufnr
   if bufnr and api.nvim_buf_is_valid(bufnr) then
     for _, line in ipairs(api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
       if line ~= "" then
@@ -561,6 +560,7 @@ function M.new(registry)
       return nil, ("could not start '%s'"):format(type(cmd) == "table" and cmd[1] or cmd)
     end
     handle.job = job
+    handle.started_ns = vim.uv.hrtime()
 
     registry:add(handle)
     if spec.start_insert then
@@ -697,7 +697,7 @@ function M.new(registry)
       settle_layout()
       -- A fork that has not exec'd yet gets SIGKILL first, which runs no handler (M.may_be_unexeced_fork).
       local pid_ok, pid = pcall(fn.jobpid, handle.job)
-      if pid_ok and M.may_be_unexeced_fork(pid, handle.bufnr) then
+      if pid_ok and M.may_be_unexeced_fork(handle) then
         pcall(vim.uv.kill, pid, "sigkill")
       end
       pcall(fn.jobstop, handle.job)
