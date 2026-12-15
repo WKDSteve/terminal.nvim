@@ -217,7 +217,7 @@ describe("terminal pin / adopt", function()
       assert.truthy(vim.inspect(title):find("Logs", 1, true), vim.inspect(title))
       assert.equals(first_width, vim.api.nvim_win_get_width(win))
       -- the exit handling: close = "never" keeps the ended terminal (the configured on_exit closes)
-      vim.fn.jobstop(again.job)
+      jobs.stop(again.job, again.bufnr)
       assert.is_true(vim.wait(5000, function()
         return again.exited == true
       end))

@@ -813,7 +813,7 @@ describe("terminal.backends.native", function()
       assert.equals(new, registry:get(new.id))
       jobs.settle()
       local old_bufnr = old.bufnr
-      vim.fn.jobstop(old.job)
+      jobs.stop(old.job, old_bufnr)
       -- The old terminal's `on_exit = "close"` removes the OLD terminal (its buffer goes), and
       -- that must not take the registry entry of the new one with it.
       assert.is_true(
@@ -1019,6 +1019,84 @@ describe("terminal.backends.native", function()
       native.new(registry_mod.new()) -- a second backend replaces the group, it does not add to it
       local found = vim.api.nvim_get_autocmds({ group = "terminal.native", event = "BufWipeout" })
       assert.equals(1, #found)
+    end)
+  end)
+  -- On Linux and macOS a terminal job starts as a fork of this editor; until its exec it keeps this editor's signal
+  -- handlers, and the SIGHUP of `jobstop` would end up in this editor (pin_adopt_spec on macOS, 2026-12-06). The
+  -- process table is a test double here: the race itself lasts milliseconds.
+  describe("a fork that has not exec'd yet", function()
+    local saved_get_proc, saved_forks
+    local me = vim.fn.getpid()
+    local procs
+
+    before_each(function()
+      saved_get_proc, saved_forks = vim.api.nvim_get_proc, native.forks
+      native.forks = true
+      procs = { [me] = { name = "nvim", ppid = 1, pid = me } }
+      -- Test double: answers from `procs`.
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.api.nvim_get_proc = function(pid)
+        return procs[pid]
+      end
+    end)
+
+    after_each(function()
+      vim.api.nvim_get_proc, native.forks = saved_get_proc, saved_forks
+    end)
+
+    it("is a child under this editor's name whose terminal shows nothing", function()
+      procs[4242] = { name = "nvim", ppid = me, pid = 4242 }
+      assert.is_true(native.may_be_unexeced_fork(4242, nil))
+      local buf = vim.api.nvim_create_buf(false, true)
+      assert.is_true(native.may_be_unexeced_fork(4242, buf), "an empty buffer shows nothing")
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "", "$ " })
+      assert.is_false(native.may_be_unexeced_fork(4242, buf), "something drawn: the program runs")
+      vim.api.nvim_buf_delete(buf, { force = true })
+      procs[4242].name = "sleep"
+      assert.is_false(native.may_be_unexeced_fork(4242, nil), "another name: exec'd")
+      procs[4242] = { name = "nvim", ppid = 1, pid = 4242 }
+      assert.is_false(native.may_be_unexeced_fork(4242, nil), "not our child")
+      assert.is_false(native.may_be_unexeced_fork(4343, nil), "no such process")
+      procs[4242] = { name = "nvim", ppid = me, pid = 4242 }
+      native.forks = false
+      assert.is_false(native.may_be_unexeced_fork(4242, nil), "ConPTY (Windows) does not fork")
+    end)
+
+    it("close sends it SIGKILL before jobstop, a running program only jobstop", function()
+      local calls = {}
+      local real_kill, real_stop = vim.uv.kill, vim.fn.jobstop
+      -- Test doubles: record the order, then do the real thing (the job has to end for close).
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.uv.kill = function(pid, sig)
+        calls[#calls + 1] = "kill " .. tostring(sig)
+        return real_kill(pid, sig)
+      end
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.fn.jobstop = function(job)
+        calls[#calls + 1] = "jobstop"
+        return real_stop(job)
+      end
+      local ok, err = pcall(function()
+        local h = backend.spawn(spec({ name = "fork" }))
+        local pid = vim.fn.jobpid(h.job)
+        jobs.settle()
+        procs[pid] = { name = "nvim", ppid = me, pid = pid }
+        assert.is_true(backend.close(h))
+        assert.same({ "kill sigkill", "jobstop" }, calls)
+        assert.is_false(jobs.process_alive(pid))
+
+        calls = {}
+        local h2 = backend.spawn(spec({ name = "running" }))
+        local pid2 = vim.fn.jobpid(h2.job)
+        jobs.settle()
+        procs[pid2] = { name = "sleep", ppid = me, pid = pid2 }
+        assert.is_true(backend.close(h2))
+        assert.same({ "jobstop" }, calls)
+      end)
+      vim.uv.kill, vim.fn.jobstop = real_kill, real_stop
+      if not ok then
+        error(err, 0)
+      end
     end)
   end)
 end)

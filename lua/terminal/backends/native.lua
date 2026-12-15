@@ -32,6 +32,42 @@ local LAYOUT_SETTLE_MS = 100
 local M = {}
 
 ---@internal
+---Whether a terminal job is started by forking this editor (forkpty on Linux and macOS); ConPTY on Windows
+---starts the program itself. A field so a spec can take the other branch.
+M.forks = fn.has("win32") == 0
+
+---@internal
+---Whether the process `pid` may still be this editor's fork before its `exec`: a child of this editor under this
+---editor's own process name, whose terminal has shown nothing yet. Such a fork still runs this editor's libuv signal
+---handlers: the SIGHUP that `jobstop` causes (it closes the pty master) is written into THIS editor's signal pipe,
+---and the editor dies of "Caught deadly signal 'SIGHUP'" (terminal.nvim's specs on macOS; the same race is
+---described in testing.nvim@29ceecd). A program that runs has its own name or has drawn something.
+---@param pid integer|nil
+---@param bufnr integer|nil
+---@return boolean
+function M.may_be_unexeced_fork(pid, bufnr)
+  if not M.forks or type(pid) ~= "number" or pid <= 0 then
+    return false
+  end
+  local ok_child, child = pcall(api.nvim_get_proc, pid)
+  local ok_self, self = pcall(api.nvim_get_proc, fn.getpid())
+  if not (ok_child and ok_self and type(child) == "table" and type(self) == "table") then
+    return false
+  end
+  if child.ppid ~= fn.getpid() or child.name ~= self.name then
+    return false
+  end
+  if bufnr and api.nvim_buf_is_valid(bufnr) then
+    for _, line in ipairs(api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
+      if line ~= "" then
+        return false
+      end
+    end
+  end
+  return true
+end
+
+---@internal
 --- The buffer a window shows after its terminal is gone: the one `:bdelete` would show -- the
 --- alternate buffer, else the most recently used listed one -- and a fresh empty buffer only when
 --- the editor has no other.
@@ -659,6 +695,11 @@ function M.new(registry)
     if running then
       -- Not right after another window opened or closed (see LAYOUT_SETTLE_MS).
       settle_layout()
+      -- A fork that has not exec'd yet gets SIGKILL first, which runs no handler (M.may_be_unexeced_fork).
+      local pid_ok, pid = pcall(fn.jobpid, handle.job)
+      if pid_ok and M.may_be_unexeced_fork(pid, handle.bufnr) then
+        pcall(vim.uv.kill, pid, "sigkill")
+      end
       pcall(fn.jobstop, handle.job)
       -- Let the job actually end before its buffer goes away: deleting the buffer of a job that
       -- is still shutting down crashed Neovim 0.12 on Windows (0xC0000005, headless, splits).

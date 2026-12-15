@@ -82,6 +82,21 @@ function M.settle(ms)
   end
 end
 
+--- `jobstop` for a terminal job a spec started a moment ago: a fork that has not exec'd yet gets SIGKILL first, the
+--- way the native backend's `close` does it (`terminal.backends.native.may_be_unexeced_fork`). Otherwise the SIGHUP
+--- of the closed pty can reach that fork while it still has this editor's signal handlers, and the editor running the
+--- specs dies of "Caught deadly signal 'SIGHUP'" (pin_adopt_spec on macOS, 2026-12-06).
+---@param job integer
+---@param bufnr? integer
+---@return nil
+function M.stop(job, bufnr)
+  local ok, pid = pcall(vim.fn.jobpid, job)
+  if ok and require("terminal.backends.native").may_be_unexeced_fork(pid, bufnr) then
+    pcall(vim.uv.kill, pid, "sigkill")
+  end
+  vim.fn.jobstop(job)
+end
+
 --- Run `fn` with `nvim_chan_send` replaced by a recorder; returns what was sent.
 --- A real send into a headless terminal job on Windows hangs the editor (stdin of the job is
 --- closed, measured 2026-10-07), so the specs check what *would* be written; the live path is
