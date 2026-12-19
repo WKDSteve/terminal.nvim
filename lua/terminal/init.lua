@@ -1008,6 +1008,15 @@ function M.adopt(target)
   return require("terminal.adopt").run(host, target)
 end
 
+--- Open what a native terminal printed (also one whose command has ended) in the reading copy of
+--- casedesk.nvim (`:Log view`). Needs casedesk.nvim; without it the call reports that. See `terminal.output`.
+---@param target? Terminal.Target
+---@return string|nil path The temporary log file the reading copy was opened on
+---@return string|nil err
+function M.output(target)
+  return require("terminal.output").run(host, target)
+end
+
 --- Take down what this plugin started and still holds: the `adopt` views (timers stopped, buffers
 --- wiped), the native terminals (job stopped, windows and buffers removed) and the status export
 --- (what was published to tmux is removed again, and the export stays off until the next

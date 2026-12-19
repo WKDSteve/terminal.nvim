@@ -537,6 +537,17 @@ function M.setup()
         end,
       },
       {
+        path = { "output" },
+        args = name_arg(
+          "Native terminal whose output to read (default: config default_name)",
+          "TERMINAL"
+        ),
+        desc = "Open what a terminal printed, also after its command ended, in the reading copy (:Log view of casedesk.nvim)",
+        run = function(ctx)
+          terminal.output({ name = ctx.args.name })
+        end,
+      },
+      {
         path = { "list" },
         desc = "Pick one of this project's terminals: open, close or send a line",
         run = function()
