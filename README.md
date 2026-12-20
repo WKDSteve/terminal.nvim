@@ -114,11 +114,13 @@ answers.
 
 **Uses**
 
+- [reposcope.nvim](https://github.com/WKDSteve/reposcope.nvim): A repository that reposcope.nvim has just cloned joins the repository status panel of terminal.nvim (`User ReposcopeCloned`). ([picture](assets/graphs/pair/terminal.nvim--reposcope.nvim.png))
 - [lib.nvim](https://github.com/WKDSteve/lib.nvim): the shared base of the plugins.
 
 **Used by**
 
 - [dap.nvim](https://github.com/WKDSteve/dap.nvim): With `terminal.enable`, dap.nvim starts the program of the debug adapter (`runInTerminal`) as a job of a named terminal.nvim terminal (`dap:<configuration name>`). ([picture](assets/graphs/pair/dap.nvim--terminal.nvim.png))
+- [filetree.nvim](https://github.com/WKDSteve/filetree.nvim): The run key of filetree.nvim (`term_run`) sends a script or a quoted path to the run terminal of terminal.nvim (`terminal.run`, `terminal.send`) when it is installed, else it puts the line on the command line. ([picture](assets/graphs/pair/filetree.nvim--terminal.nvim.png))
 - [gitsuite.nvim](https://github.com/WKDSteve/gitsuite.nvim): gitsuite.nvim runs lazygit through the facade of terminal.nvim (`terminal.run`) when that is new enough; its own float is the fallback. ([picture](assets/graphs/pair/gitsuite.nvim--terminal.nvim.png))
 - [sandbox.nvim](https://github.com/WKDSteve/sandbox.nvim): sandbox.nvim runs a command in the terminal of terminal.nvim when it is installed (`util.exec_target`). ([picture](assets/graphs/pair/sandbox.nvim--terminal.nvim.png))
 - [testing.nvim](https://github.com/WKDSteve/testing.nvim): testing.nvim runs a command in the terminal of terminal.nvim (`terminal.run`) when that is installed. ([picture](assets/graphs/pair/testing.nvim--terminal.nvim.png))
