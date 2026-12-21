@@ -183,7 +183,6 @@ local EVENTS = {
   "ModeChanged",
   "BufEnter",
   "BufFilePost",
-  "BufModifiedSet",
   "DirChanged",
   "DiagnosticChanged",
   "RecordingEnter",
@@ -223,6 +222,13 @@ function M.setup(cfg, env)
   end, {
     group = group,
     desc = "terminal.nvim: publish the status dataset",
+  })
+  -- A change of 'modified': BufModifiedSet, which Neovim 0.13 removed.
+  autocmd.on_modified(function()
+    runtime.debounce.call()
+  end, {
+    group = group,
+    desc = "terminal.nvim: publish the status dataset on a change of 'modified'",
   })
   -- A UI that attaches (after startup: a GUI client, `:connect`, a new WezTerm pane after
   -- `:detach`) is a new terminal that has seen nothing yet: what could not be published without

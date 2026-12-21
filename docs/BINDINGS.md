@@ -50,7 +50,7 @@ twice does not double a handler.
 | `terminal.window_options` | `TermOpen` | Local window options for terminal windows. | `window_options.enable` |
 | `terminal.kitty_enter` / `kitty_leave` | `VimEnter` / `VimLeavePre` | Kitty padding while editing (only inside Kitty). | `kitty.enable` |
 | `terminal.auto_insert` | `auto_insert.events` (default `TermOpen`) | Enter Insert mode in terminal buffers. | `auto_insert.enable` (off by default) |
-| `terminal.status` | `ModeChanged` `BufEnter` `BufFilePost` `BufModifiedSet` `DirChanged` `DiagnosticChanged` `RecordingEnter` `RecordingLeave` `FocusGained` `WinEnter` | Publish the status dataset (debounced; see [status.md](status.md)). | `status.enable` |
+| `terminal.status` | `ModeChanged` `BufEnter` `BufFilePost` `BufModifiedSet` (Neovim 0.13+: `OptionSet modified`) `DirChanged` `DiagnosticChanged` `RecordingEnter` `RecordingLeave` `FocusGained` `WinEnter` | Publish the status dataset (debounced; see [status.md](status.md)). | `status.enable` |
 | `terminal.status` | `UIEnter` | Send the status to a newly attached UI; what was sent to an earlier one is not held back. | `status.enable` |
 | `terminal.status` | `VimLeavePre` | Clear the published status (pane options, user variables). | `status.enable` |
 | `terminal.status` | `VimEnter` (once) | First publication, only when `setup()` ran before Neovim had started; otherwise it is published at once. | `status.enable` |

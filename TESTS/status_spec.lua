@@ -264,6 +264,41 @@ describe("terminal.status (publishing)", function()
     assert.truthy(notes[1]:find("not usable", 1, true))
   end)
 
+  it("follows 'modified' on a Neovim without BufModifiedSet (0.13)", function()
+    local exists, create = vim.fn.exists, vim.api.nvim_create_autocmd
+    local publish = publisher.publish_now
+    local published = 0
+    publisher.publish_now = function()
+      published = published + 1
+    end
+    -- Test doubles: this Neovim behaves like 0.13, which raises for the removed event.
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.fn.exists = function(name)
+      if name == "##BufModifiedSet" then
+        return 0
+      end
+      return exists(name)
+    end
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.api.nvim_create_autocmd = function(event, opts)
+      local events = type(event) == "table" and event or { event }
+      assert(not vim.tbl_contains(events, "BufModifiedSet"), "Invalid 'event': 'BufModifiedSet'")
+      return create(event, opts)
+    end
+    local ok, err = pcall(publisher.setup, cfg(), { WEZTERM_PANE = "3" })
+    vim.fn.exists, vim.api.nvim_create_autocmd = exists, create
+    assert.is_true(ok, tostring(err))
+    vim.wait(100)
+    published = 0
+    -- the event itself: OptionSet does not fire while Neovim is still starting, as it does here
+    vim.api.nvim_exec_autocmds("OptionSet", { pattern = "modified" })
+    local heard = vim.wait(1000, function()
+      return published > 0
+    end)
+    publisher.publish_now = publish
+    assert.is_true(heard, "a change of 'modified' did not reach the exporter")
+  end)
+
   it("publishes MUX_NVIM, MUX_PIPE and MUX_STATUS in ONE write", function()
     publisher.setup(cfg(), { WEZTERM_PANE = "3" })
     publisher.publish_now()
