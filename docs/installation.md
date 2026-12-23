@@ -2,9 +2,12 @@
 
 ## lazy.nvim
 
+`version = "*"` loads the newest release tag; without that line lazy.nvim loads the `main` branch.
+
 ```lua
 {
   "WKDSteve/terminal.nvim",
+  version = "*",
   dependencies = { "WKDSteve/lib.nvim" },
   -- The toggle key and the terminal-mode keys are global; load at startup (cheap: setup()
   -- only registers keymaps, autocommands and one command).
