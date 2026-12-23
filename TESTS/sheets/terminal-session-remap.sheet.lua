@@ -19,8 +19,11 @@ return {
     {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
       vim.opt.rtp:append(vim.g.terminal_sheets_sessions_nvim)
-      _G.OLD = _G.DIR .. "/old"
-      _G.NEW = _G.DIR .. "/new"
+      -- real paths: a session stores the directory as the system names it (macOS's temp directory is a symlink), so
+      -- the key of a root_remap has to be spelled that way too
+      local base = vim.fs.normalize(vim.uv.fs_realpath(_G.DIR))
+      _G.OLD = base .. "/old"
+      _G.NEW = base .. "/new"
       for _, p in ipairs({ _G.OLD, _G.NEW }) do
         vim.fn.mkdir(p .. "/.git", "p")
         vim.fn.mkdir(p .. "/docs", "p")
