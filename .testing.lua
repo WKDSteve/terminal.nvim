@@ -52,6 +52,14 @@ return {
         expires = "2027-04-14",
         reason = "<C-j> completes the <C-h>/<C-j>/<C-k> window navigation set in terminal mode; deliberate and configurable (window_down)",
       },
+      {
+        check = "K13",
+        rule = "UI-22",
+        text = "terminal.copy_buffer",
+        level = "warn",
+        expires = "2027-04-14",
+        reason = "<C-S-c> is the copy key of terminals and arrives only through the kitty keyboard protocol; docs/BINDINGS.md says so and names a key for the others (copy_buffer)",
+      },
     },
   },
   -- The pipeline is derived (stylua, luacheck, suite, conformance); the steps below join the default profile.
