@@ -411,6 +411,16 @@ describe("terminal.sessions (definitions and a fake facade)", function()
       }, cwds)
     end)
 
+    it("a $NAME in a directory is a name, not a variable", function()
+      vim.env.TERMINAL_SPEC_DIR = "elsewhere"
+      local root = "/w/$TERMINAL_SPEC_DIR/proj"
+      local stored = sessions.portable_cwd(root .. "/$TERMINAL_SPEC_DIR", { root = root })
+      local back = sessions.resolve_cwd(stored, { root = root })
+      vim.env.TERMINAL_SPEC_DIR = nil
+      assert.equals(sessions.PLACEHOLDER .. "/$TERMINAL_SPEC_DIR", stored)
+      assert.equals(root .. "/$TERMINAL_SPEC_DIR", back)
+    end)
+
     it("without a root are written as they are, as before", function()
       local path = dir .. "/work.vim"
       local handles = { { name = "a", backend = "native", layout = "float", cwd = dir } }

@@ -105,4 +105,51 @@ describe("terminal.core.context (real editor)", function()
       assert.is_nil(path:find("/$"), "no trailing slash")
     end
   end)
+
+  describe("a directory whose name holds a $NAME", function()
+    local odd
+
+    before_each(function()
+      vim.env.TERMINAL_SPEC_DIR = "somewhere/else"
+      odd = base .. "/$TERMINAL_SPEC_DIR"
+      vim.fn.mkdir(odd, "p")
+    end)
+
+    after_each(function()
+      vim.env.TERMINAL_SPEC_DIR = nil
+    end)
+
+    --- `path` as one spelling: real, forward slashes, nothing expanded.
+    ---@param path string
+    local function real(path)
+      return vim.fs.normalize(assert(vim.uv.fs_realpath(path), path), { expand_env = false })
+    end
+
+    it("is where the terminal starts, not what the variable says", function()
+      -- (`:cd` would expand the name itself)
+      assert.equals(0, vim.uv.chdir(odd))
+      vim.cmd("enew")
+      for _, mode in ipairs({ "project", "cwd", "buffer" }) do
+        local cwd, root = context.resolve(mode, context.from_editor())
+        assert.equals(real(odd), real(cwd), mode)
+        assert.equals(real(odd), root, mode)
+      end
+    end)
+
+    it("is found as the project of a file in it", function()
+      vim.fn.mkdir(odd .. "/.git/x", "p")
+      vim.fn.mkdir(odd .. "/src", "p")
+      -- (`:edit` would expand the name on Windows)
+      local buf = vim.fn.bufadd(odd .. "/src/file.txt")
+      vim.api.nvim_set_current_buf(buf)
+      local cwd, root = context.resolve("project", context.from_editor())
+      vim.cmd("enew")
+      vim.api.nvim_buf_delete(buf, { force = true })
+      assert.equals(real(odd), real(cwd))
+      assert.equals(real(odd), root)
+      local _, dir_root, folder = context.resolve_dir(odd .. "/src", context.from_editor())
+      assert.equals(real(odd), dir_root)
+      assert.equals("src/", folder)
+    end)
+  end)
 end)

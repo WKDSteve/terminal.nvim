@@ -19,6 +19,23 @@ local function canonical(path)
   return key ~= "" and key or path
 end
 
+--- The directory with a `.git` at or above `path`. Not `vim.fs.root`: that one hands what it found
+--- through `vim.fs.normalize`, which reads a directory called `$HOME` or `$lang` as a variable and
+--- answers with another path.
+---@param path string Absolute
+---@return string|nil
+local function git_root(path)
+  local dir = path ---@type string|nil
+  while dir do
+    if vim.uv.fs_stat(vim.fs.joinpath(dir, ".git")) then
+      return dir
+    end
+    local parent = vim.fs.dirname(dir)
+    dir = parent ~= dir and parent ~= "." and parent or nil
+  end
+  return nil
+end
+
 --- The deps backed by the running editor.
 ---@return Terminal.ContextDeps
 function M.from_editor()
@@ -31,7 +48,7 @@ function M.from_editor()
     end,
     root = function(path)
       local start = path ~= "" and path or vim.fn.getcwd()
-      return vim.fs.root(start, { ".git" })
+      return git_root(start)
     end,
     key = canonical,
     isdir = function(path)
@@ -41,11 +58,12 @@ function M.from_editor()
 end
 
 ---@internal
+--- A `$NAME` in the path is a name on disk, never a variable: these are paths the editor reports or
+--- a caller names, and a folder called `$HOME` would otherwise become another directory.
 ---@param p string
----@param literal? boolean `true`: a `$NAME` in the path is a name on disk, not a variable to expand
 ---@return string
-local function normalize(p, literal)
-  local out = vim.fs.normalize(p, { expand_env = not literal }):gsub("/+$", "")
+local function normalize(p)
+  local out = vim.fs.normalize(p, { expand_env = false }):gsub("/+$", "")
   -- A filesystem root loses its only slash above: "/" -> "", "C:/" -> "C:" (a drive-relative path).
   if out == "" then
     return "/"
@@ -107,9 +125,9 @@ function M.resolve_dir(dir, deps)
   if type(dir) ~= "string" or dir == "" then
     return nil, "target.dir must be a non-empty string"
   end
-  local path = normalize(dir, true)
+  local path = normalize(dir)
   if not (path:find("^/") or path:find("^%a:/")) then
-    path = normalize(vim.fs.joinpath(normalize(deps.cwd()), path), true)
+    path = normalize(vim.fs.joinpath(normalize(deps.cwd()), path))
   end
   local isdir = deps.isdir or function(p)
     return vim.fn.isdirectory(p) == 1
@@ -121,7 +139,7 @@ function M.resolve_dir(dir, deps)
   local key = deps.key or function(p)
     return p
   end
-  local own = normalize(key(path), true)
+  local own = normalize(key(path))
   ---@param root string
   ---@return string|nil rest # The path of `own` below `root`; nil: not below it
   local function below(root)
@@ -132,7 +150,7 @@ function M.resolve_dir(dir, deps)
   local root
   local top = deps.root(path)
   if top then
-    root = normalize(key(normalize(top, true)), true)
+    root = normalize(key(normalize(top)))
   else
     -- No project above the directory. A folder of the project the editor is in belongs to that
     -- project (a tree without git still has one list of terminals); any other is its own.
