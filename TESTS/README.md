@@ -27,13 +27,16 @@ the plugin manager's folder) and exits non-zero when anything is missing or red.
 | `pin_adopt_spec.lua` | pin (order, preflight, ping, restore) and adopt |
 | `security_spec.lua` | seeded property specs (xorshift32): quoting, escapes, tmux arguments |
 | `health_spec.lua` | `:checkhealth terminal` |
-| `sheets_spec.lua` | the test sheets of `sheets/`: keys and `:Terminal` commands in a child editor with a UI attached, typed into real shells (`sh`, `cmd.exe`); WezTerm is the fake `wezterm cli`, what only a real multiplexer shows is their `manual`; `terminal-session-moved` and `terminal-session-folder` drive the real sessions.nvim (optional, found like the dependencies by `minimal_init.lua`, skipped without it) |
+| `sheets_spec.lua` | the test sheets of `sheets/`: keys and `:Terminal` commands in a child editor with a UI attached, typed into real shells (`sh`, `cmd.exe`); WezTerm is the fake `wezterm cli`, what only a real multiplexer shows is their `manual`; `terminal-status-tmux-real` and `terminal-status-tmux-nvim` start real tmux servers of their own (private sockets; without tmux they are skipped), the second one with a Neovim inside a Neovim's `:terminal` and with a server that inherited `$NVIM`; `terminal-session-moved` and `terminal-session-folder` drive the real sessions.nvim (optional, found like the dependencies by `minimal_init.lua`, skipped without it) |
 | `ask_spec.lua` | the ask bridge: `$NVIM_ASK` in native terminals (real jobs), the user's env wins, `ask.enable = false`, no lib.nvim bridge, the health lines |
 | `collector_spec.lua` | the branch lookup (`.git/HEAD` mtime cache, the root memo, buffers that have no directory) |
 | `context_spec.lua` | project root and registry key against the real editor (8.3 short names, symlinks) |
 | `exec_spec.lua` | the shared process runner: exit codes, stdin, timeouts, signals, no shell |
 | `errors_spec.lua` | how a failed multiplexer call is worded: first line, hints for known causes, debug log of the rest |
 | `limits_spec.lua` | input without a length of its own: the linear replacements against the old pattern code, timing bounds |
+
+`sheets/_tmux.lua` starts the private tmux servers of a sheet (own socket, configuration and home; they end
+with the sheet, also when it fails or its editor is killed) and reads the status line off an attached client.
 
 `support/fakes.lua` is a fake `wezterm cli` (with tabs and `list-clients`) and a fake `tmux` that parses
 arguments the way tmux does (a trailing `;`). `support/jobs.lua` holds the non-interactive jobs,
