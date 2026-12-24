@@ -91,7 +91,8 @@ M.wezterm = wezterm
 --- Arguments are read the way tmux reads them: a lone `;` separates commands, and an argument that
 --- ends in `;` ends its command (`a\;` stays `a;`), so a word that was not escaped is cut or starts
 --- another command here too. `state.executed` lists every command that ran (after that parsing);
---- `state.keys` collects the text every `send-keys` received.
+--- `state.keys` collects the text every `send-keys` received. A pane in `state.modes` ("copy", or
+--- "tree", which knows no `cancel`) takes the keys itself: the text does not arrive.
 local function tmux()
   local state = {
     calls = {},
@@ -99,6 +100,7 @@ local function tmux()
     active = "%0",
     next_id = 1,
     keys = {},
+    modes = {},
     executed = {},
     version = "tmux 3.7c",
   }
@@ -151,7 +153,20 @@ local function tmux()
         return { code = 1, stdout = "", stderr = "can't find pane: " .. target }
       end
       return { code = 0, stdout = state.text or "", stderr = "" }
+    elseif sub == "if-shell" then
+      -- `if-shell -F -t <pane> #{pane_in_mode} "send-keys -t <pane> -X cancel"`, the one use there is
+      local mode = state.modes[cmd[4]]
+      if mode and mode ~= "copy" then
+        return { code = 1, stdout = "", stderr = "not in a mode" }
+      end
+      if cmd[6] == ("send-keys -t %s -X cancel"):format(cmd[4]) then
+        state.modes[cmd[4]] = nil
+      end
+      return { code = 0, stdout = "", stderr = "" }
     elseif sub == "send-keys" then
+      if state.modes[cmd[3]] then
+        return { code = 0, stdout = "", stderr = "" }
+      end
       state.keys[#state.keys + 1] = cmd[#cmd]
       return { code = 0, stdout = "", stderr = "" }
     end

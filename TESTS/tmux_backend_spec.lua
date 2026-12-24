@@ -291,8 +291,25 @@ describe("terminal.backends.tmux", function()
       assert.is_true(ok)
       assert.same(
         { "send-keys", "-t", "%1", "-l", "--", "-l C-c Enter; kill-server" },
-        state.calls[#state.calls]
+        state.executed[#state.executed]
       )
+    end)
+
+    it("a pane whose scrollback is being read gets the text, not its copy mode", function()
+      local h = backend.spawn(spec())
+      state.modes[h.pane] = "copy"
+      assert.is_true((backend.send(h, "make quick\n")))
+      assert.same({ "make quick\n" }, state.keys)
+      assert.is_nil(state.modes[h.pane])
+    end)
+
+    it("a pane with a chooser open: nothing is typed, and the caller is told", function()
+      local h = backend.spawn(spec())
+      state.modes[h.pane] = "tree"
+      local ok, err = backend.send(h, "make quick\n")
+      assert.is_false(ok)
+      assert.truthy(err:find("not in a mode", 1, true))
+      assert.same({}, state.keys)
     end)
 
     it("a trailing ';' arrives as typed text, not as the end of the command", function()
