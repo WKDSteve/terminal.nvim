@@ -270,6 +270,7 @@
 ---@field resolve fun(target: Terminal.Target|nil, fallback?: string): string|nil, string, string On failure `nil, err`; else name, cwd, root. `fallback`: the name without `name`, `count` and a folder name (default: `default_name`)
 ---@field find_live fun(root: string, name: string): Terminal.Handle|nil
 ---@field backend_of fun(handle: Terminal.Handle): Terminal.Backend
+---@field vacate fun(handle: Terminal.Handle): boolean, string|nil End a terminal, and one its `on_exit` starts under the same name
 ---@field multiplexer fun(name: string): Terminal.Backend|nil, string|nil
 ---@field backend fun(): Terminal.Backend
 ---@field build_spec fun(name: string, cwd: string, root: string, extra?: Terminal.SpawnExtra): Terminal.SpawnSpec
