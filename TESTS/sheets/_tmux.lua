@@ -201,37 +201,38 @@ function _G.remote(name, expr)
   return value
 end
 
----@param pid integer
+---Whether a server still answers on the socket of `name`. Asked there and not by its pid: an ended process keeps its
+---pid until it is collected, which the init of a container may never do.
+---@param name string
 ---@return boolean
-local function runs(pid)
-  return vim.uv.kill(pid, 0) == 0
+local function answers(name)
+  local _, code = _G.tmux(name, "has-session")
+  return code == 0
 end
 
----Ends every server this file started (each by its own socket; by its pid when it does not answer there) and removes
----the folder.
+local ended = true
+
+---Ends every server this file started (each by its own socket; by its pid when it goes on answering there) and removes
+---the folder with the sockets.
 function _G.tmux_end()
   for name in pairs(sockets) do
     _G.tmux(name, "kill-server")
-    local pid = pids[name]
-    if pid and not vim.wait(5000, function()
-      return not runs(pid)
-    end, 20) then
-      vim.uv.kill(pid, "sigkill")
+    local gone = vim.wait(5000, function()
+      return not answers(name)
+    end, 20)
+    if not gone and pids[name] then
+      vim.uv.kill(pids[name], "sigkill")
     end
+    ended = ended and gone
   end
   sockets, channels = {}, {}
   vim.fn.delete(BASE, "rf")
 end
 
----Whether the servers have ended and the folder is gone.
+---Whether every server ended when it was told to, and the folder with the sockets is gone.
 ---@return boolean
 function _G.tmux_gone()
-  for _, pid in pairs(pids) do
-    if runs(pid) then
-      return false
-    end
-  end
-  return vim.uv.fs_stat(BASE) == nil
+  return ended and next(sockets) == nil and vim.uv.fs_stat(BASE) == nil
 end
 
 vim.api.nvim_create_autocmd("VimLeavePre", { callback = _G.tmux_end })
