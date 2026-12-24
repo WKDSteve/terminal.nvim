@@ -4,7 +4,7 @@
 -- the start never waits for it. The outer Neovim here is a real second server that this child starts; it is no
 -- ancestor of this editor, so the pane is this one's and the status goes out once the check answered (Windows cannot
 -- read the process tree: the nesting stays unknown, the status goes out anyway with one warning). `tmux` is a
--- recording stand-in on the PATH.
+-- recording stand-in on the PATH; `terminal.status-tmux-nvim` checks the same with real tmux.
 return {
   id = "terminal.status-tmux-nested",
   feature = "terminal.status-export",
@@ -53,8 +53,5 @@ return {
       note = "the tmux exporter stays in use",
     },
     { lua = [[vim.fn.jobstop(_G.outer)]] },
-  },
-  manual = {
-    "Neovim inside a :terminal of another Neovim, inside real tmux: the outer one's status stays in the pane",
   },
 }
