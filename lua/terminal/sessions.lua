@@ -131,6 +131,18 @@ function M.resolve_cwd(cwd, anchor)
   )
 end
 
+---@internal
+--- Run `fn` for the project a session is about: the one of its directory. The facade goes by the file
+--- under the cursor first, and at a save (often on leaving Neovim) that can be a file of any project.
+---@generic T
+---@param anchor? Terminal.SessionsAnchor
+---@param fn fun(): T, any
+---@return T
+---@return any
+local function in_session_project(anchor, fn)
+  return require("terminal.core.context").at((anchor and anchor.root) or vim.fn.getcwd(), fn)
+end
+
 --- The facade functions this module needs; specs hand in a double.
 ---@class Terminal.SessionsApi
 ---@field list fun(all?: boolean): Terminal.Handle[]
@@ -604,7 +616,9 @@ function M.load(api, session_path, commands, select, anchor)
   end
   ---@param with_commands boolean
   local function bring_back(with_commands)
-    local result = M.restore(api, defs, with_commands)
+    local result = in_session_project(anchor, function()
+      return M.restore(api, defs, with_commands)
+    end)
     kept[session_path] = #result.left_over > 0 and result.left_over or nil
     report(result)
   end
@@ -651,7 +665,10 @@ function M.setup(cfg, api)
       if type(ev.data) ~= "table" or ev.data.tab or type(ev.data.path) ~= "string" then
         return
       end
-      local ok, err = M.save(facade(), ev.data.path, M.anchor(ev.data))
+      local anchor = M.anchor(ev.data)
+      local ok, err = in_session_project(anchor, function()
+        return M.save(facade(), ev.data.path, anchor)
+      end)
       if not ok then
         require("terminal.notify").warn("sessions: terminals not saved: " .. tostring(err))
       end
