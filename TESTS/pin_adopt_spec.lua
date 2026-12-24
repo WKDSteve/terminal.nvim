@@ -546,6 +546,69 @@ describe("terminal pin / adopt", function()
       assert.equals("", vim.v.errmsg)
     end)
 
+    --- An adopted pane whose captures can be made to fail: the view's buffer, what it shows, and the
+    --- multiplexer commands since the view was opened.
+    local function adopted()
+      boot(true, { adopt = { refresh_ms = 50 } })
+      terminal.open({ name = "work" })
+      jobs.settle()
+      terminal.pin({ name = "work" })
+      state.text = "before\n"
+      local first = #state.calls + 1
+      local buf = terminal.adopt({ name = "work" })
+      return buf,
+        function()
+          return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+        end,
+        function()
+          return vim.tbl_map(function(c)
+            return c.argv[1]
+          end, vim.list_slice(state.calls, first))
+        end
+    end
+
+    it("a refresh that fails keeps the picture and is tried again", function()
+      local _, shown, commands = adopted()
+      state.text_fails = true
+      assert.is_true(jobs.wait(function()
+        return shown():find("trying again", 1, true) ~= nil
+      end))
+      assert.truthy(shown():find("^before\n"), shown())
+      state.text_fails = false
+      state.text = "after\n"
+      assert.is_true(
+        jobs.wait(function()
+          return shown() == "after"
+        end),
+        shown()
+      )
+      -- Reading is all it does, before, during and after: another Neovim may show the same pane.
+      for _, name in ipairs(commands()) do
+        assert.equals("get-text", name)
+      end
+    end)
+
+    it("a multiplexer that never answers is asked five times, further and further apart", function()
+      local at = {}
+      local _, shown, commands = adopted()
+      state.text_fails = true
+      local before = #commands()
+      state.on_get_text = function()
+        at[#at + 1] = vim.uv.hrtime() / 1e6
+      end
+      assert.is_true(jobs.wait(function()
+        return shown():find("gave up after 5 tries", 1, true) ~= nil
+      end))
+      local asked = #commands()
+      assert.equals(5, asked - before)
+      -- 50 ms doubled: at least 100, 200, 400 and 800 (a timer is never early by more than its tick)
+      for i = 1, 4 do
+        assert.is_true(at[i + 1] - at[i] >= 50 * 2 ^ i - 5, vim.inspect(at))
+      end
+      vim.wait(2000) -- the next pause would have been 1.6 s
+      assert.equals(asked, #commands(), "the view is over")
+    end)
+
     it("no room for the view's window: nil, err, and no buffer or timer left behind", function()
       boot(true)
       terminal.open({ name = "work" })

@@ -49,7 +49,10 @@ then on `toggle`, `send`, `close` act on the pane. The backend is tmux inside tm
 `adopt` shows a pane's screen (`wezterm cli get-text` / `tmux capture-pane -p`) in a read-only
 buffer named `terminal://<backend>/<pane>/<name>`. It is a *view*: it refreshes once a second
 while visible (the first picture is taken at once, the refreshes do not block the editor) and says so
-when the pane is gone. Control characters in the text are replaced.
+when the pane is gone. A refresh that fails for another reason (a timeout, a multiplexer that is not reachable)
+keeps the last picture with a note below it and is tried again after 2, 4, 8 and 16 seconds (`adopt.refresh_ms`
+doubled each time, at most 30 s); after five failures in a row the view ends and says so. The view only reads the pane: any number
+of Neovims can show the same one. Control characters in the text are replaced.
 
 ## What `send selection` sends
 
