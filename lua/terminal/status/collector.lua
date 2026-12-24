@@ -41,6 +41,8 @@ local heads = {}
 
 ---@internal
 --- The branch named by a `HEAD` file: `ref: refs/heads/<name>`, or the short hash when detached.
+--- A repository in the reftable format keeps its branch elsewhere and leaves the fixed name `.invalid`
+--- here (git's reftable documentation, "HEAD"): the branch is unknown, as in a worktree.
 ---@param path string
 ---@return string|false
 local function parse_head(path)
@@ -52,7 +54,7 @@ local function parse_head(path)
   f:close()
   local ref = line:match("^ref:%s*refs/heads/(.+)$")
   if ref then
-    return ref
+    return ref ~= ".invalid" and ref
   end
   return line:match("^%x%x%x%x%x%x%x") and line:sub(1, 7) or false
 end

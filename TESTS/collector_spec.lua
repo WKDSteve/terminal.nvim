@@ -106,6 +106,13 @@ describe("terminal.status.collector branch", function()
     end
   end)
 
+  it("a reftable repository has no branch here, not one called .invalid", function()
+    open_file(scratch_dir("ref: refs/heads/.invalid") .. "/x.txt")
+    assert.is_nil(branch())
+    open_file(scratch_dir("ref: refs/heads/main") .. "/x.txt")
+    assert.equals("main", branch())
+  end)
+
   it("reads the branch from .git/HEAD", function()
     assert.equals("main", branch())
   end)
