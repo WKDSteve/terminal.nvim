@@ -35,6 +35,9 @@ instead. A definition of the same name saved before (a terminal the last load di
 back) is dropped by the first save while such a terminal is open, and stays dropped after that
 terminal is gone.
 
+The project is the one of the session's directory, whatever file has the cursor while it is saved or
+loaded (in a directory without a repository, the project of that file).
+
 With no terminal left, the file is removed, so a session never brings back terminals it no longer
 had.
 
@@ -47,7 +50,7 @@ had.
 
   | Value | Effect |
   |---|---|
-  | `"ask"` (default) | once per load, when the session has any command: *Start the commands* / *Open plain shells* / *Skip the terminals*. Dismissing the prompt skips. |
+  | `"ask"` (default) | once per load, when the session has any command: *Start the commands* / *Open plain shells* / *Skip the terminals*. Dismissing the prompt skips, and so does an answer given after another session was loaded. |
   | `"run"` | start the commands |
   | `"never"` | open those terminals as plain shells |
 
