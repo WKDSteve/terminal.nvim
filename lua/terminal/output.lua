@@ -73,9 +73,9 @@ function M.run(host, target)
     host.fail(err)
     return nil, err
   end
-  local ok, cerr = pcall(function()
-    vim.cmd("Log view " .. vim.fn.fnameescape(path))
-  end)
+  -- Table form: the path reaches `:Log` as one word. Its `<f-args>` keeps the backslash `fnameescape` puts before
+  -- a `$`, `%` or `#`.
+  local ok, cerr = pcall(vim.cmd, { cmd = "Log", args = { "view", path } })
   if not ok then
     local err = "output: :Log view failed: " .. tostring(cerr)
     host.fail(err)
