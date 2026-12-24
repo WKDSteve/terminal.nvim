@@ -167,7 +167,12 @@ function M.open(opts)
   map("<CR>", function()
     local row = row_under_cursor()
     if row and row.run_url and row.run_url:match("^https?://") then
-      vim.ui.open(row.run_url)
+      -- On Windows and WSL the default command of `vim.ui.open` reads the address as command text.
+      if vim.fn.has("win32") == 1 or vim.fn.has("wsl") == 1 then
+        require("lib.nvim.cross.open_default")(row.run_url)
+      else
+        vim.ui.open(row.run_url)
+      end
     end
   end, "Open the newest CI run in the browser")
 
