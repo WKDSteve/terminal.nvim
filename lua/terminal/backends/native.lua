@@ -252,7 +252,13 @@ local function open_window(bufnr, spec)
     end
     return win, nil
   elseif layout == "tab" then
-    vim.cmd("$tabnew")
+    -- (a text lock or the command-line window refuses this like any other window)
+    local ok, terr = pcall(function()
+      vim.cmd("$tabnew")
+    end)
+    if not ok then
+      return nil, tostring(terr)
+    end
     local win = api.nvim_get_current_win()
     local placeholder = api.nvim_win_get_buf(win)
     api.nvim_win_set_buf(win, bufnr)
@@ -496,7 +502,12 @@ function M.new(registry)
 
     local win, werr = open_window(bufnr, spec)
     if not win then
-      pcall(api.nvim_buf_delete, bufnr, { force = true })
+      if not pcall(api.nvim_buf_delete, bufnr, { force = true }) then
+        -- What refused the window (a text lock) refuses this as well: once it is over.
+        vim.schedule(function()
+          pcall(api.nvim_buf_delete, bufnr, { force = true })
+        end)
+      end
       return nil, werr
     end
     layout_changed()
