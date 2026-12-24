@@ -39,6 +39,8 @@ M.MAX_FAILED_LOOKUPS = 5
 ---@field trust? string The command that approves the commit (only with `ci == "approval"`)
 ---@field local_at integer
 ---@field ci_at integer
+---@field local_asked? integer Number of the newest `git` question
+---@field ci_asked? integer Number of the newest `gh` question
 
 ---@type table<string, Terminal.RepoRow>
 local cache = {}
@@ -124,7 +126,12 @@ end
 ---@param exec Terminal.RepoExec
 ---@param done fun()
 local function refresh_local(row, exec, done)
+  local this = (row.local_asked or 0) + 1
+  row.local_asked = this
   exec({ "git", "status", "--porcelain=v1", "-b" }, row.root, function(code, out, err)
+    if row.local_asked ~= this then
+      return done() -- asked again since (`r`): that answer counts, whichever comes first
+    end
     if code == 0 then
       row.local_state = classify.local_state(out)
       row.local_error = nil
@@ -173,6 +180,8 @@ end
 ---@param exec Terminal.RepoExec
 ---@param done fun()
 local function refresh_ci(row, exec, done)
+  local this = (row.ci_asked or 0) + 1
+  row.ci_asked = this
   local function unavailable(why)
     row.ci, row.ci_error, row.trust, row.run_id, row.run_url = "unavailable", why, nil, nil, nil
     done()
@@ -191,6 +200,9 @@ local function refresh_ci(row, exec, done)
     },
     row.root,
     function(code, out, err)
+      if row.ci_asked ~= this then
+        return done() -- asked again since: see `refresh_local`
+      end
       if code ~= 0 then
         local why = first_line(err)
         return unavailable(why ~= "" and why or "gh failed (exit " .. tostring(code) .. ")")
@@ -238,6 +250,9 @@ local function refresh_ci(row, exec, done)
         return done()
       end
       local function finish_ci()
+        if row.ci_asked ~= this then
+          return done()
+        end
         row.ci = classify.ci_state(runs)
         local shown = runs[1]
         for _, r in ipairs(runs) do
