@@ -648,6 +648,16 @@ function M.new(registry)
       return false, err
     end
     layout_changed()
+    -- Neovim hands a buffer's window options from its last window to the next, but not out of or into
+    -- a float: there the terminal would come back with the editor's line numbers (or, in a float,
+    -- without the ones the user asked for).
+    if handle.layout == "float" or spec.layout == "float" then
+      api.nvim_win_call(win, function()
+        require("terminal.bindings.autocmds").set_window_options(
+          require("terminal.config").get("window_options")
+        )
+      end)
+    end
     handle.layout = spec.layout
     if spec.start_insert then
       vim.cmd("startinsert")

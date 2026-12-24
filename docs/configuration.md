@@ -55,7 +55,7 @@ require("terminal").setup({
   on_exit = "close",
   default_name = "main",    -- the terminal toggle()/open() use without a name or count
 
-  window_options = {        -- applied to every terminal window on TermOpen
+  window_options = {        -- applied to every terminal window on TermOpen (and shown again from or in a float)
     enable = true,
     number = false,
     relativenumber = false,

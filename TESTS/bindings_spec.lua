@@ -1032,6 +1032,37 @@ describe("terminal bindings", function()
       assert.equals("no", vim.wo[win].signcolumn)
     end)
 
+    it("a terminal first opened as a float has them in a split as well, and back", function()
+      local number = vim.go.number
+      vim.go.number = true
+      vim.wo.number = true
+      local function number_in(layout, wanted)
+        terminal.setup({
+          shell = jobs.sleeper(),
+          start_insert = false,
+          window_options = { number = wanted },
+        })
+        local shown = {}
+        for _, as in ipairs(layout) do
+          assert.truthy(terminal.open({ name = "w", layout = as }))
+          shown[#shown + 1] = vim.wo.number
+          jobs.settle()
+          terminal.hide({ name = "w" })
+        end
+        jobs.settle()
+        terminal.close({ name = "w" })
+        return shown
+      end
+      local off = number_in({ "float", "split" }, false)
+      local on = number_in({ "split", "float", "float" }, true)
+      local editor = vim.wo.number
+      vim.go.number = number
+      vim.wo.number = number
+      assert.same({ false, false }, off)
+      assert.same({ true, true, true }, on)
+      assert.is_true(editor, "the editor's own window keeps its option")
+    end)
+
     it("creates no TermOpen handler with window_options.enable = false", function()
       terminal.setup({ shell = jobs.sleeper(), window_options = { enable = false } })
       assert.equals(
