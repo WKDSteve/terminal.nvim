@@ -96,6 +96,61 @@ describe("terminal.output", function()
     assert.is_truthy(table.concat(viewed.lines, "\n"):find("hello-output", 1, true))
   end)
 
+  it("hands the name of the file over as one word, whatever the temp folder is called", function()
+    local NAME = "TERMINAL_NVIM_OUTPUT_SPEC"
+    local mark = "let g:terminal_output_spec = 1"
+    local names = { "a b", "$" .. NAME, "+" .. mark, "50%", "a#b", "a'b" }
+    if vim.fn.has("win32") == 0 then
+      vim.list_extend(names, { "a\n" .. mark, "a|" .. mark, "`=(`" })
+    end
+    local handed
+    vim.api.nvim_create_user_command("Log", function(o)
+      handed = o.fargs
+    end, { nargs = "+" })
+    local bufnr = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "x" })
+    -- the facade as `run` sees it, with a terminal that is only a buffer
+    local host = {
+      resolve = function()
+        return "job", nil, "root"
+      end,
+      fail = function() end,
+      state = {
+        registry = {
+          find = function()
+            return { bufnr = bufnr, backend = "native" }
+          end,
+        },
+      },
+    }
+    local base, tempname = vim.fn.tempname(), vim.fn.tempname
+    vim.env[NAME] = "val"
+    local bad = {}
+    for _, name in ipairs(names) do
+      local dir = base .. "/" .. name
+      vim.fn.mkdir(dir, "p")
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.fn.tempname = function()
+        return dir .. "/0"
+      end
+      handed = nil
+      local ok, path, err = pcall(require("terminal.output").run, host)
+      if not ok or path ~= dir .. "/0.log" or not vim.deep_equal(handed, { "view", path }) then
+        bad[#bad + 1] = ("%s: %s, handed %s"):format(
+          vim.inspect(name),
+          tostring(err or path),
+          vim.inspect(handed)
+        )
+      end
+    end
+    vim.fn.tempname = tempname
+    vim.api.nvim_buf_delete(bufnr, { force = true })
+    vim.env[NAME] = nil
+    vim.fn.delete(base, "rf")
+    assert.same({}, bad)
+    assert.is_nil(vim.g.terminal_output_spec)
+  end)
+
   it("says so without :Log (casedesk.nvim) and writes nothing", function()
     run_echo(terminal, "x", "job")
     local path, err = terminal.output({ name = "job" })
