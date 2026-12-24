@@ -90,6 +90,7 @@ describe("terminal.repos.panel <CR>", function()
       end)
       local seen = started(os_name, enter)
       panel.close()
+      ---@diagnostic disable-next-line: undefined-field -- luassert
       assert.same({ { "rundll32.exe", "url.dll,FileProtocolHandler", URL } }, seen, os_name)
     end
   end)
