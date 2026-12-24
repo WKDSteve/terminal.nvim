@@ -19,6 +19,42 @@ local function recorder()
   return r, log
 end
 
+--- Run `fn` with a WezTerm that is not there: the health check finds `wezterm` on $PATH and gets `answers`, no program
+--- starts (the real one asks the user's running WezTerm). Returns the command lines the check asked for.
+---@param answers table<string, Terminal.ExecResult> By command line; one that is missing fails
+---@param fn fun()
+---@return string[] asked
+local function with_fake_wezterm(answers, fn)
+  local exec = require("terminal.core.exec")
+  local real_run, real_executable = exec.run, vim.fn.executable
+  local asked = {}
+  -- Test doubles: restored below, also when `fn` raises.
+  ---@diagnostic disable-next-line: duplicate-set-field
+  exec.run = function(argv)
+    local line = table.concat(argv, " ")
+    asked[#asked + 1] = line
+    return answers[line] or { code = 1, stdout = "", stderr = "no answer" }
+  end
+  ---@diagnostic disable-next-line: duplicate-set-field
+  vim.fn.executable = function(name)
+    return name == "wezterm" and 1 or real_executable(name)
+  end
+  local ok, err = pcall(fn)
+  exec.run, vim.fn.executable = real_run, real_executable
+  assert(ok, err)
+  return asked
+end
+
+--- What a WezTerm with a reachable mux answers.
+local WEZTERM_UP = {
+  ["wezterm --version"] = {
+    code = 0,
+    stdout = "wezterm 20240203-110809-5046fc22\n",
+    stderr = "",
+  },
+  ["wezterm cli list --format json"] = { code = 0, stdout = "[]\n", stderr = "" },
+}
+
 describe("terminal.health", function()
   it("reads the WezTerm release date from --version", function()
     assert.equals(20240203, health.parse_wezterm_version("wezterm 20240203-110809-5046fc22"))
@@ -43,10 +79,28 @@ describe("terminal.health", function()
   end)
 
   it("inside WezTerm it reports the pane and never raises, whatever is installed", function()
-    local r, log = recorder()
-    local ok = pcall(health.check_wezterm, r, { WEZTERM_PANE = "3" })
-    assert.is_true(ok)
-    assert.truthy(log[1]:find("WEZTERM_PANE = 3", 1, true))
+    local up, old, dead =
+      WEZTERM_UP,
+      vim.deepcopy(WEZTERM_UP),
+      { ["wezterm --version"] = WEZTERM_UP["wezterm --version"] }
+    old["wezterm --version"].stdout = "wezterm 20220101-133340-7edc5b5a\n"
+    for _, case in ipairs({
+      { answers = up, "ok: WezTerm 20240203", "ok: `wezterm cli list` works" },
+      { answers = old, "WezTerm 20220101 is older", "ok: `wezterm cli list` works" },
+      { answers = dead, "ok: WezTerm 20240203", "`wezterm cli list` failed" },
+      { answers = {}, "info: Could not read the WezTerm version", "`wezterm cli list` failed" },
+    }) do
+      local r, log = recorder()
+      local asked = with_fake_wezterm(case.answers, function()
+        health.check_wezterm(r, { WEZTERM_PANE = "3" })
+      end)
+      local text = table.concat(log, "\n")
+      assert.truthy(log[1]:find("WEZTERM_PANE = 3", 1, true), text)
+      for _, want in ipairs(case) do
+        assert.truthy(text:find(want, 1, true), want .. " in:\n" .. text)
+      end
+      assert.same({ "wezterm --version", "wezterm cli list --format json" }, asked)
+    end
   end)
 
   it(
@@ -57,7 +111,9 @@ describe("terminal.health", function()
       ---@diagnostic disable-next-line: duplicate-set-field
       vim.api.nvim_ui_send = nil
       local r, log = recorder()
-      pcall(health.check_wezterm, r, { WEZTERM_PANE = "3" })
+      pcall(with_fake_wezterm, WEZTERM_UP, function()
+        health.check_wezterm(r, { WEZTERM_PANE = "3" })
+      end)
       -- Restore the original.
       ---@diagnostic disable-next-line: duplicate-set-field
       vim.api.nvim_ui_send = saved
