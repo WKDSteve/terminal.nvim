@@ -7,6 +7,7 @@
 | What do I run first? | [quickstart.md](quickstart.md) |
 | What can I configure? | [configuration.md](configuration.md) |
 | Which `:Terminal` subcommands exist? | [commands.md](commands.md) |
+| What do the terms mean? | [GLOSSARY.md](GLOSSARY.md) |
 | Which keys does it bind? | [BINDINGS.md](BINDINGS.md) |
 | How do I move across pane borders? | [navigation.md](navigation.md) |
 | How do sessions bring their terminals back? | [sessions.md](sessions.md) |
