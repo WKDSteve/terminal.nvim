@@ -666,14 +666,15 @@ end
 ---@param text string
 ---@param opts Terminal.SendOpts
 ---@param at Terminal.Resolved
+---@param known? Terminal.OpenKnown The caller has probed the terminal already
 ---@return boolean sent
 ---@return string|nil err
-local function send_impl(text, opts, at)
+local function send_impl(text, opts, at, known)
   local target = vim.tbl_extend("keep", { name = at.name }, opts)
   if opts.focus == nil then
     target.focus = false
   end
-  local handle, err = open_impl(target, nil, at)
+  local handle, err = open_impl(target, known, at)
   if not handle then
     return false, err
   end
@@ -960,6 +961,29 @@ local function run_direct(b, cmd, opts, at)
 end
 
 ---@internal
+--- Whether the terminal `at` names is taken by the command of a `run` with `direct`. There is no shell
+--- in it that would run a line: the text would be input of that program. A native job is over when it
+--- has exited; a pane reports no exit, there the command counts as running while the pane exists (and
+--- while the multiplexer cannot say).
+---@param at Terminal.Resolved
+---@return boolean taken
+---@return Terminal.OpenKnown|nil known # What was learned, so that a multiplexer is asked once
+local function taken_by_direct(at)
+  local handle = find_live(at.root, at.name)
+  if not (handle and handle.rerun) then
+    return false, nil
+  end
+  if handle.backend == "native" then
+    return true, nil
+  end
+  local where = probe(backend_of(handle), handle)
+  if where and not where.visible then
+    return false, { handle = handle, where = where }
+  end
+  return true, nil
+end
+
+---@internal
 --- `run` without `direct`: a line typed into the terminal's shell.
 ---@param b Terminal.Backend
 ---@param cmd string|string[]
@@ -985,7 +1009,16 @@ local function run_line(b, cmd, opts, at)
     fail(err)
     return false, err
   end
-  return send_impl(line, vim.tbl_extend("force", opts, { newline = true }), at)
+  local taken, known = taken_by_direct(at)
+  if taken then
+    local err = (
+      "run: a command started with `direct` is still running in terminal '%s' and would get the line as "
+      .. "its input: use another name, close the terminal, or `send` to type into the program"
+    ):format(at.name)
+    fail(err)
+    return false, err
+  end
+  return send_impl(line, vim.tbl_extend("force", opts, { newline = true }), at, known)
 end
 
 --- Run a command in a terminal.
@@ -993,6 +1026,8 @@ end
 --- * A **string** is typed as one shell line, exactly as given: that is the caller's own text.
 --- * A **list** is an argv: every word is quoted for the terminal's shell, so file names with
 ---   spaces, quotes or `$(...)` stay data.
+---   Neither is typed into a terminal whose `direct` command is still running: refused, use another
+---   name. (`send` types into whatever runs there.)
 --- * With `direct = true` the command *is* the job (no shell in between), `on_exit(code)` reports
 ---   its exit code, and an earlier terminal of the same name is replaced.
 ---@param cmd string|string[]

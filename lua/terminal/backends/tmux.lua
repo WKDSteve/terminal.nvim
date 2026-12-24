@@ -322,6 +322,7 @@ function M.new(registry, runner, own_pane, opts)
       backend = "tmux",
       pane = pane,
       layout = spec.layout,
+      rerun = spec.rerun,
     }
     registry:add(handle)
     return handle, nil

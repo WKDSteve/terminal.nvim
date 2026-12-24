@@ -670,6 +670,32 @@ describe("terminal facade with the wezterm backend", function()
     end
   )
 
+  it("run types no line into the pane of a direct command; a pane that is gone is free", function()
+    local function count(sub)
+      return #vim.tbl_filter(function(c)
+        return c.argv[1] == sub
+      end, state.calls)
+    end
+    local _, _, job = terminal.run({ "make" }, { direct = true, name = "build" })
+    local ok, err = terminal.run("ls", { name = "build" })
+    assert.is_false(ok)
+    assert.truthy(err:find("still running", 1, true), err)
+    -- no answer is not "gone"
+    state.list_fails = true
+    assert.is_false((terminal.run("ls", { name = "build" })))
+    state.list_fails = nil
+    assert.equals(0, count("send-text"))
+
+    state.panes[job.pane] = nil -- the program ended, its pane with it
+    local asked = count("list")
+    assert.is_true(terminal.run("ls", { name = "build" }))
+    assert.equals(asked + 1, count("list"), "asked once")
+    assert.equals(2, count("split-pane"))
+    assert.equals(1, count("send-text"))
+    assert.is_true(terminal.run("ls", { name = "build" }), "a shell now")
+    assert.equals(2, count("send-text"))
+  end)
+
   it("run --direct with an env the pane cannot take keeps the earlier terminal", function()
     local first = terminal.open({ name = "build" })
     local ok, err = terminal.run({ "make" }, { direct = true, name = "build", env = { FOO = "1" } })
