@@ -471,6 +471,30 @@ describe("terminal.backends.native", function()
         end
       end
 
+      it("spawn: a tab that cannot be opened is an answer, not an error", function()
+        local answered, h, err
+        under_textlock(function()
+          answered, h, err = pcall(backend.spawn, spec({ layout = "tab" }))
+        end)
+        assert.is_true(answered, tostring(h))
+        assert.is_nil(h)
+        mentions(err, "E565")
+        assert.equals(1, #vim.api.nvim_list_tabpages())
+      end)
+
+      it("spawn: a refused window leaves no buffer behind", function()
+        local before = #vim.api.nvim_list_bufs()
+        local h, err
+        under_textlock(function()
+          h, err = backend.spawn(spec())
+        end)
+        assert.is_nil(h)
+        mentions(err, "E565")
+        assert.is_true(jobs.wait(function()
+          return #vim.api.nvim_list_bufs() == before
+        end, 3000))
+      end)
+
       for _, layout in ipairs({ "float", "vsplit" }) do
         it(("hide answers false for the %s window"):format(layout), function()
           local h = backend.spawn(spec({ layout = layout }))
