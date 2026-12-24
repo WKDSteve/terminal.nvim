@@ -85,10 +85,13 @@ describe("terminal.health", function()
       { ["wezterm --version"] = WEZTERM_UP["wezterm --version"] }
     old["wezterm --version"].stdout = "wezterm 20220101-133340-7edc5b5a\n"
     for _, case in ipairs({
-      { answers = up, "ok: WezTerm 20240203", "ok: `wezterm cli list` works" },
-      { answers = old, "WezTerm 20220101 is older", "ok: `wezterm cli list` works" },
-      { answers = dead, "ok: WezTerm 20240203", "`wezterm cli list` failed" },
-      { answers = {}, "info: Could not read the WezTerm version", "`wezterm cli list` failed" },
+      { answers = up, wanted = { "ok: WezTerm 20240203", "ok: `wezterm cli list` works" } },
+      { answers = old, wanted = { "WezTerm 20220101 is older", "ok: `wezterm cli list` works" } },
+      { answers = dead, wanted = { "ok: WezTerm 20240203", "`wezterm cli list` failed" } },
+      {
+        answers = {},
+        wanted = { "info: Could not read the WezTerm version", "`wezterm cli list` failed" },
+      },
     }) do
       local r, log = recorder()
       local asked = with_fake_wezterm(case.answers, function()
@@ -96,7 +99,7 @@ describe("terminal.health", function()
       end)
       local text = table.concat(log, "\n")
       assert.truthy(log[1]:find("WEZTERM_PANE = 3", 1, true), text)
-      for _, want in ipairs(case) do
+      for _, want in ipairs(case.wanted) do
         assert.truthy(text:find(want, 1, true), want .. " in:\n" .. text)
       end
       assert.same({ "wezterm --version", "wezterm cli list --format json" }, asked)
