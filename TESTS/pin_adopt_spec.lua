@@ -406,7 +406,7 @@ describe("terminal pin / adopt", function()
     it(
       "ends the adopt views and their timers, closes native terminals, keeps multiplexer panes",
       function()
-        boot(true)
+        boot(true, { adopt = { refresh_ms = 100 } })
         terminal.open({ name = "work" })
         jobs.settle()
         local _, _, pinned = terminal.pin({ name = "work" })
@@ -428,7 +428,7 @@ describe("terminal pin / adopt", function()
 
         -- the timer is gone with the view: no capture happens any more
         local before = #state.calls
-        vim.wait(1500)
+        vim.wait(400)
         for i = before + 1, #state.calls do
           assert.not_equals("get-text", state.calls[i].argv[1], "a stopped view captured again")
         end
@@ -494,19 +494,19 @@ describe("terminal pin / adopt", function()
     end)
 
     it("a capture slower than the refresh interval never overlaps the next one", function()
-      boot(true)
+      boot(true, { adopt = { refresh_ms = 100 } })
       terminal.open({ name = "work" })
       jobs.settle()
       local _, _, pinned = terminal.pin({ name = "work" })
       local running, deepest, captures = 0, 0, 0
       local buf = terminal.adopt({ name = "work" })
-      -- from now on a capture takes 1.5 s: longer than the 1 s between two refreshes. The wait
+      -- from now on a capture takes 400 ms: longer than the 100 ms between two refreshes. The wait
       -- lets the event loop run, exactly like `vim.system():wait()` does.
       state.on_get_text = function()
         captures = captures + 1
         running = running + 1
         deepest = math.max(deepest, running)
-        vim.wait(1500)
+        vim.wait(400)
         running = running - 1
       end
       vim.v.errmsg = ""
@@ -517,7 +517,7 @@ describe("terminal pin / adopt", function()
           and (vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or ""):find("not found", 1, true)
             ~= nil
       end, 50))
-      vim.wait(2500) -- time for ticks that must not happen
+      vim.wait(800) -- time for ticks that must not happen
       assert.equals(1, deepest, "two captures ran at the same time")
       assert.equals(1, captures, "the view kept refreshing a pane that is gone")
       assert.equals("", vim.v.errmsg)
