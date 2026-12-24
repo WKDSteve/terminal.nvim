@@ -1060,19 +1060,43 @@ local function send_impl(text, opts, at, known)
   if opts.newline then
     payload = payload .. (is_windows and "\r" or "\n")
   end
-  local ok, serr = backend_of(handle).send(handle, payload)
-  if not ok then
-    fail(("terminal '%s': %s"):format(handle.name, serr or "cannot send"))
-    return false, serr
+  local function delivered(ok, serr)
+    if not ok then
+      fail(("terminal '%s': %s"):format(handle.name, serr or "cannot send"))
+    elseif opts.newline or text:find("[\r\n]$") then
+      require("terminal.events").fire("TerminalCommandPost", {
+        name = handle.name,
+        backend = handle.backend,
+        command = (text:gsub("[\r\n]+$", "")),
+        direct = false,
+      })
+    end
   end
-  if opts.newline or text:find("[\r\n]$") then
-    require("terminal.events").fire("TerminalCommandPost", {
-      name = handle.name,
-      backend = handle.backend,
-      command = (text:gsub("[\r\n]+$", "")),
-      direct = false,
-    })
+
+  local owner = backend_of(handle)
+  if not owner.prepare_send then
+    local ok, serr = owner.send(handle, payload)
+    delivered(ok, serr)
+    return ok, serr
   end
+  -- A multiplexer pane: a process per delivery, so it is queued and not waited for.
+  local start, perr = owner.prepare_send(handle, payload)
+  if not start then
+    delivered(false, perr)
+    return false, perr
+  end
+  require("terminal.core.send_queue").push(function(done)
+    -- Closed (or replaced) while the text was waiting: nothing is typed into a pane that was given up.
+    if state.registry:get(handle.id) ~= handle then
+      done()
+      delivered(false, "the terminal was closed before the text could be sent")
+      return
+    end
+    start(function(ok, serr)
+      done()
+      delivered(ok, serr)
+    end)
+  end)
   return true, nil
 end
 
@@ -1185,6 +1209,9 @@ end
 
 --- Send text to a terminal as typed input. Nothing is executed unless `newline` is true (or the
 --- text itself ends in a line ending). The terminal is created when it does not exist yet.
+---
+--- A multiplexer pane (`wezterm`, `tmux`) gets the text in the background: `true` means it is queued,
+--- deliveries keep the order of the calls, and one that fails is reported as a notification.
 ---@param text string
 ---@param opts? Terminal.SendOpts
 ---@return boolean sent

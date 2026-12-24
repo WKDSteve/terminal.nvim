@@ -1117,6 +1117,11 @@ describe("terminal.status.exporters.tmux", function()
   end)
 end)
 
+--- A `send` to a pane is delivered after the call returns: wait until nothing is left to deliver.
+local function flush()
+  assert(vim.wait(1000, require("terminal.core.send_queue").idle), "a delivery did not finish")
+end
+
 describe("terminal facade with the tmux backend", function()
   local here = debug.getinfo(1, "S").source:sub(2):match("^(.*)[/]") or "."
   local jobs = dofile(here .. "/support/jobs.lua")
@@ -1232,6 +1237,7 @@ describe("terminal facade with the tmux backend", function()
     assert.equals(0, #state.keys)
     state.panes[job.pane] = nil -- the program ended, its pane with it
     assert.is_true(terminal.run("ls", { name = "build" }))
+    flush()
     assert.equals(1, #state.keys)
   end)
 
@@ -1272,6 +1278,7 @@ describe("terminal facade with the tmux backend", function()
     assert.is_false(ok)
     assert.truthy(err:find("default shell", 1, true))
     assert.is_true((terminal.run({ "git", "status", "--short" }, { name = "other" })))
+    flush()
     assert.equals("git status --short", (state.keys[#state.keys]:gsub("[\r\n]+$", "")))
   end)
 end)
