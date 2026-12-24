@@ -539,6 +539,9 @@ function M.new(registry)
     if next(ask_env) ~= nil then
       env = vim.tbl_extend("force", ask_env, spec.env or {})
     end
+    if env and next(env) == nil then
+      env = nil -- `jobstart` refuses an empty Lua table here (E475: it reads as a list)
+    end
     local job_opts = {
       cwd = spec.cwd,
       env = env,
