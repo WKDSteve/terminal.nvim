@@ -137,11 +137,35 @@ local function refresh_local(row, exec, done)
   end)
 end
 
+--- `gh`'s JSON, a null in an object read as an absent field (never `vim.NIL`, which is truthy).
 ---@param text string
 ---@return any|nil
 local function decode(text)
-  local ok, value = pcall(vim.json.decode, text)
+  local ok, value = pcall(vim.json.decode, text, { luanil = { object = true } })
   return ok and value or nil
+end
+
+--- The objects of a decoded list; whatever else is in it (a null, a string) is dropped.
+---@param value any
+---@return table[]|nil # nil when it is no list
+local function objects(value)
+  if type(value) ~= "table" or not vim.islist(value) then
+    return nil
+  end
+  return vim.tbl_filter(function(entry)
+    return type(entry) == "table"
+  end, value)
+end
+
+--- The jobs of a `gh run view`, each with a list of steps. nil: not the answer to that question.
+---@param view any
+---@return table[]|nil
+local function jobs_of(view)
+  local jobs = type(view) == "table" and objects(view.jobs) or nil
+  for _, job in ipairs(jobs or {}) do
+    job.steps = objects(job.steps) or {}
+  end
+  return jobs
 end
 
 --- Ask `gh` for the newest push run of the repository and classify it.
@@ -171,9 +195,10 @@ local function refresh_ci(row, exec, done)
         local why = first_line(err)
         return unavailable(why ~= "" and why or "gh failed (exit " .. tostring(code) .. ")")
       end
-      local list = decode(out)
-      if type(list) ~= "table" then
-        return unavailable("gh returned no JSON")
+      local answer = decode(out)
+      local list = objects(answer)
+      if not list or (#list == 0 and #answer > 0) then
+        return unavailable("gh returned no JSON list of runs")
       end
       if #list == 0 then
         row.ci, row.ci_error, row.trust, row.run_id, row.run_url, row.sha =
@@ -192,7 +217,7 @@ local function refresh_ci(row, exec, done)
           status = r.status,
           conclusion = r.conclusion,
           name = r.name,
-          url = r.url,
+          url = type(r.url) == "string" and r.url or nil,
         }
       end
       row.sha, row.ci_error = sha, nil
@@ -233,10 +258,7 @@ local function refresh_ci(row, exec, done)
           return finish_ci()
         end
         exec({ "gh", "run", "view", tostring(r.id), "--json", "jobs" }, row.root, function(c2, out2)
-          local view = c2 == 0 and decode(out2) or nil
-          if type(view) == "table" then
-            r.jobs = view.jobs
-          end
+          r.jobs = c2 == 0 and jobs_of(decode(out2)) or nil
           lookup(i + 1)
         end)
       end

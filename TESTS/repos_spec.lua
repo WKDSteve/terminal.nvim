@@ -426,6 +426,37 @@ describe("terminal.repos", function()
     assert.is_false(before == by_hand)
   end)
 
+  it("an answer of gh that is not what was asked for ends the question all the same", function()
+    local function ci(out, view)
+      repos.reset()
+      local exec = fake({
+        [STATUS] = { 0, "## main\n" },
+        [LIST] = { 0, out },
+        ["gh run view 9 --json jobs"] = { 0, view },
+      })
+      local rows = collect({ "/r/a" }, { exec = exec, has_gh = true })
+      assert.is_not_nil(rows, "collect never answered: " .. out)
+      assert.is_string(repos.format(rows[1]))
+      return rows[1]
+    end
+    for _, out in ipairs({ "null", "[null]", "[1]", '{"message":"x"}', '"x"', "" }) do
+      assert.equals("unavailable", ci(out).ci, out)
+    end
+    local failed =
+      '[{"databaseId":9,"status":"completed","conclusion":"failure","headSha":"d","url":null}]'
+    for _, view in ipairs({
+      "null",
+      '{"jobs":null}',
+      '{"jobs":[null]}',
+      '{"jobs":[{"conclusion":"failure","steps":null}]}',
+      '{"jobs":[{"conclusion":"failure","steps":[null]}]}',
+    }) do
+      local row = ci(failed, view)
+      assert.equals("red", row.ci, view)
+      assert.is_nil(row.run_url)
+    end
+  end)
+
   it("throttles: a second collect inside the interval asks nobody, force asks again", function()
     local exec, calls = fake({ [STATUS] = { 0, "## main\n" }, [LIST] = { 0, "[]" } })
     collect({ "/r/a" }, { exec = exec, has_gh = true })
