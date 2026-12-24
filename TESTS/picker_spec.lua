@@ -286,6 +286,101 @@ describe("terminal.picker (rows and actions against a fake facade)", function()
   end)
 end)
 
+describe("terminal.pick (the real facade, two projects)", function()
+  local terminal, base, saved, one, two
+  local original_notify = vim.notify
+
+  before_each(function()
+    for _, mod in ipairs({ "terminal", "terminal.config", "terminal.backends.native" }) do
+      package.loaded[mod] = nil
+    end
+    -- Test double: nothing here is meant to reach the user; restored in after_each.
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.notify = function() end
+    terminal = require("terminal")
+    terminal.setup({
+      shell = jobs.sleeper(),
+      start_insert = false,
+      commands = false,
+      keymaps = { preset = false },
+      layout = "split",
+    })
+    base = vim.fn.tempname()
+    vim.fn.mkdir(base .. "/one/.git", "p")
+    vim.fn.mkdir(base .. "/two/.git", "p")
+    saved = vim.fn.getcwd()
+    one = assert(terminal.open({ name = "main", dir = base .. "/one" }))
+    two = assert(terminal.open({ name = "main", dir = base .. "/two" }))
+    -- The editor works on a file of project one while the working directory is project two.
+    vim.cmd("cd " .. vim.fn.fnameescape(base .. "/two"))
+    vim.cmd("new")
+    vim.api.nvim_buf_set_name(0, base .. "/one/file.txt")
+  end)
+
+  after_each(function()
+    vim.cmd("cd " .. vim.fn.fnameescape(saved))
+    jobs.settle()
+    terminal.teardown()
+    vim.cmd("silent! only!")
+    vim.cmd("enew!")
+    vim.fn.delete(base, "rf")
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.notify = original_notify
+  end)
+
+  --- Pick the terminal `handle` and do `action` with it, from a window of the picker's own.
+  ---@param handle Terminal.Handle
+  ---@param action string
+  ---@param all? boolean
+  ---@return integer offered How many terminals the list had
+  local function pick(handle, action, all)
+    local offered
+    assert.is_true(terminal.pick({
+      engine = "select",
+      all = all,
+      select = function(items, _, on_choice)
+        if type(items[1]) == "string" then
+          return on_choice(action)
+        end
+        offered = #items
+        vim.cmd("new") -- a picker's prompt: a buffer without a file
+        for _, item in ipairs(items) do
+          if item.handle == handle then
+            on_choice(item)
+          end
+        end
+      end,
+      input = function(_, on_confirm)
+        on_confirm("make")
+      end,
+    }))
+    return offered
+  end
+
+  it("closes the terminal that was listed, not its namesake of the working directory", function()
+    assert.equals(1, pick(one, "close"))
+    assert.same({ two }, terminal.list(true))
+  end)
+
+  it("sends the line to the terminal that was listed", function()
+    local sent = jobs.record_sends(function()
+      pick(one, "send a line")
+    end)
+    assert.equals(1, #sent)
+    assert.equals(one.job, sent[1].job)
+  end)
+
+  it("with all, a row of another project is that project's terminal", function()
+    assert.equals(2, pick(two, "close", true))
+    assert.same({ one }, terminal.list(true))
+  end)
+
+  it("opens the terminal that was listed", function()
+    pick(one, "open")
+    assert.equals(one.bufnr, vim.api.nvim_get_current_buf())
+  end)
+end)
+
 describe("terminal.summary (the statusline's data, real facade)", function()
   local terminal
   local original_notify = vim.notify

@@ -16,12 +16,20 @@ M.KEYS = { close = "<C-x>", send = "<C-s>" }
 --- How many trailing lines of a terminal the preview shows.
 M.PREVIEW_LINES = 40
 
+--- Which terminal is meant: its name AND its project. The answers come from the picker's own
+--- window, where the editor may be in another project than when the list was made (and with `all`
+--- the rows are of several).
+---@class Terminal.PickerTarget
+---@field name string
+---@field root string
+---@field newline? boolean `send`: press Enter after the text
+
 --- The facade functions this module needs; specs hand in a double.
 ---@class Terminal.PickerApi
 ---@field list fun(all?: boolean): Terminal.Handle[]
----@field open fun(target: Terminal.Target): Terminal.Handle|nil, string|nil
----@field close fun(target: Terminal.Target): boolean, string|nil
----@field send fun(text: string, opts?: Terminal.SendOpts): boolean, string|nil
+---@field open fun(target: Terminal.PickerTarget): Terminal.Handle|nil, string|nil
+---@field close fun(target: Terminal.PickerTarget): boolean, string|nil
+---@field send fun(text: string, target: Terminal.PickerTarget): boolean, string|nil
 
 ---@class Terminal.PickerOpts
 ---@field all? boolean Every project's terminals, not just this one's
@@ -99,7 +107,7 @@ local function send_line(api, h, opts)
   local ask = opts.input or vim.ui.input
   ask({ prompt = ("Send to %s (Enter runs it): "):format(h.name) }, function(text)
     if text and text ~= "" then
-      api.send(text, { name = h.name, newline = true })
+      api.send(text, { name = h.name, root = h.root, newline = true })
     end
   end)
 end
@@ -139,14 +147,14 @@ local function open_kit(api, opts)
     end,
     on_submit = function(_, _, item)
       if item then
-        api.open({ name = item.handle.name })
+        api.open({ name = item.handle.name, root = item.handle.root })
       end
     end,
     keys = {
       [M.KEYS.close] = function(handle)
         local item = handle.current()
         if item then
-          api.close({ name = item.handle.name })
+          api.close({ name = item.handle.name, root = item.handle.root })
           refresh()
         end
       end,
@@ -181,9 +189,9 @@ local function open_select(api, opts)
     local actions = { "open", "send a line", "close" }
     ask(actions, { prompt = item.handle.name }, function(action)
       if action == "open" then
-        api.open({ name = item.handle.name })
+        api.open({ name = item.handle.name, root = item.handle.root })
       elseif action == "close" then
-        api.close({ name = item.handle.name })
+        api.close({ name = item.handle.name, root = item.handle.root })
       elseif action == "send a line" then
         send_line(api, item.handle, opts)
       end
