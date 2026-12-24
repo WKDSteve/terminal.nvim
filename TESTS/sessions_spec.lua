@@ -554,6 +554,27 @@ describe("terminal.sessions (definitions and a fake facade)", function()
       end
     end)
 
+    it("ask: an answer after another session was loaded starts nothing", function()
+      local calls, answers = {}, {}
+      local function later(items, _, on_choice)
+        answers[#answers + 1] = function(pick)
+          on_choice(items[pick])
+        end
+      end
+      local other = dir .. "/other.vim"
+      sessions.load(fake({}, calls), path, "ask", later)
+      sessions.load(fake({}, calls), other, "ask", later) -- a session without terminals counts too
+      answers[1](1)
+      answers[1](2)
+      assert.same({}, calls)
+      sessions.save(fake({}), path)
+      assert.equals(2, #sessions.read(path), "nothing of the first session is lost")
+
+      sessions.load(fake({}, calls), path, "ask", later)
+      answers[2](1)
+      assert.same({ "open:sh", "hide:sh", "run:build", "hide:build" }, kinds(calls))
+    end)
+
     it("run and never decide without asking", function()
       local function no_ask()
         error("must not ask")

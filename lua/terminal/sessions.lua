@@ -597,6 +597,10 @@ local function report(result)
   end
 end
 
+---@internal
+--- Counts the loads: an answer to the prompt of an earlier one comes too late.
+local loads = 0
+
 --- Reopen the terminals saved with the session `path`, asking first when `commands` is "ask" and
 --- one of them would start a command: a session file is a recipe, and loading it must not run a
 --- failing or surprising command on its own.
@@ -607,6 +611,8 @@ end
 ---@param anchor? Terminal.SessionsAnchor Where the stored directories are resolved (`read`)
 ---@return nil
 function M.load(api, session_path, commands, select, anchor)
+  loads = loads + 1
+  local this_load = loads
   local defs = M.read(session_path, anchor)
   if #defs == 0 then
     return
@@ -639,6 +645,16 @@ function M.load(api, session_path, commands, select, anchor)
       prompt = "terminal.nvim: this session had terminals with commands:\n  "
         .. table.concat(with_cmd, "\n  "),
     }, function(choice)
+      if this_load ~= loads and (choice == start or choice == shells) then
+        -- Another session is loaded by now: the editor is in its project, and commands of this one
+        -- would start there. The definitions stay kept.
+        require("terminal.notify").warn(
+          "sessions: another session was loaded meanwhile, the terminals of "
+            .. vim.fn.fnamemodify(session_path, ":t:r")
+            .. " were not opened"
+        )
+        return
+      end
       if choice == start then
         bring_back(true)
       elseif choice == shells then
