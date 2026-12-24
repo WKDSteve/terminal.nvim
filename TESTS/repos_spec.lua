@@ -457,6 +457,68 @@ describe("terminal.repos", function()
     end
   end)
 
+  describe("asked again while the first answer is still out", function()
+    --- An executor whose answers are given by hand: `waiting[i](code, stdout, stderr)`.
+    local function by_hand()
+      local waiting = {}
+      return function(cmd, _, on_done)
+        waiting[#waiting + 1] = { cmd = table.concat(cmd, " "), answer = on_done }
+      end,
+        waiting
+    end
+
+    local function run(sha, conclusion)
+      return ('[{"databaseId":9,"status":"completed","conclusion":"%s","headSha":"%s","url":"u"}]'):format(
+        conclusion,
+        sha
+      )
+    end
+
+    it("the older answer of git does not replace the newer one", function()
+      local exec, waiting = by_hand()
+      local row
+      for _ = 1, 2 do
+        repos.collect({ "/r/a" }, { exec = exec, has_gh = false, force = true }, function(rows)
+          row = rows[1]
+        end)
+      end
+      waiting[2].answer(0, "## main\n", "")
+      waiting[1].answer(0, "## main [ahead 1]\n M a\n", "")
+      assert.equals("clean", row.local_state.state)
+    end)
+
+    it("nor does the older answer of gh, before or after it looked at the jobs", function()
+      for _, jobs_asked in ipairs({ false, true }) do
+        repos.reset()
+        local exec, waiting = by_hand()
+        local answered = 0
+        local row
+        local function ask()
+          repos.collect({ "/r/a" }, { exec = exec, has_gh = true, force = true }, function(rows)
+            answered, row = answered + 1, rows[1]
+          end)
+        end
+        ask() -- 1 git, 2 gh
+        waiting[1].answer(0, "## main\n", "")
+        if jobs_asked then
+          waiting[2].answer(0, run("a", "failure"), "") -- 3: the jobs of the failed run
+        end
+        ask()
+        local n = #waiting
+        waiting[n - 1].answer(0, "## main\n", "")
+        waiting[n].answer(0, run("b", "success"), "")
+        if jobs_asked then
+          waiting[3].answer(0, '{"jobs":[]}', "")
+        else
+          waiting[2].answer(0, run("a", "success"), "")
+        end
+        assert.equals(2, answered)
+        assert.equals("green", row.ci)
+        assert.equals("b", row.sha)
+      end
+    end)
+  end)
+
   it("throttles: a second collect inside the interval asks nobody, force asks again", function()
     local exec, calls = fake({ [STATUS] = { 0, "## main\n" }, [LIST] = { 0, "[]" } })
     collect({ "/r/a" }, { exec = exec, has_gh = true })
