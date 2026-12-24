@@ -103,7 +103,8 @@ end
 --- Directory a new terminal starts in, and the root that identifies its project.
 ---
 --- `mode`: "project" = the git root of the current buffer (else the cwd), "buffer" = the
---- directory of the current buffer (else the cwd), "cwd" = the cwd. The first result is where
+--- directory of the current buffer (else the cwd, also while that directory does not exist yet: a new
+--- file whose folder is made at the first write), "cwd" = the cwd. The first result is where
 --- the shell starts (spelled as the user is in it); the second is the project's registry key
 --- (canonical, the same for every spelling of the directory).
 ---@param mode Terminal.CwdMode
@@ -125,7 +126,8 @@ function M.resolve(mode, deps)
   if mode == "cwd" then
     return cwd, root
   elseif mode == "buffer" then
-    return buf_dir or cwd, root
+    local there = buf_dir and (deps.isdir == nil or deps.isdir(buf_dir))
+    return there and buf_dir or cwd, root
   end
   return top, root
 end

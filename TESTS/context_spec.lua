@@ -106,6 +106,16 @@ describe("terminal.core.context (real editor)", function()
     end
   end)
 
+  it("buffer mode: a new file in a folder that is not there yet starts in the cwd", function()
+    vim.cmd("cd " .. vim.fn.fnameescape(repo))
+    vim.cmd("edit " .. vim.fn.fnameescape(repo .. "/not/yet/new.txt"))
+    local cwd = context.resolve("buffer", context.from_editor())
+    assert.equals(vim.fs.normalize(vim.fn.getcwd()), cwd)
+    vim.fn.mkdir(repo .. "/not/yet", "p")
+    cwd = context.resolve("buffer", context.from_editor())
+    assert.equals("yet", vim.fs.basename(cwd))
+  end)
+
   describe("a directory whose name holds a $NAME", function()
     local odd
 
