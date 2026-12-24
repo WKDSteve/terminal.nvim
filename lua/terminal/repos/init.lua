@@ -60,9 +60,21 @@ end
 --- with "Unable to create index.lock". git's own switch for such background questions.
 local BACKGROUND_ENV = { GIT_OPTIONAL_LOCKS = "0" }
 
---- The default executor: a process via `vim.system`, never a shell.
+--- The default executor: a process, never a shell. `git` runs through `lib.nvim.git`, so that the
+--- repository's own configuration starts no program (`core.fsmonitor`) when the panel only looks at it.
 ---@type Terminal.RepoExec
 function M.default_exec(cmd, cwd, on_done)
+  local has_git, git = pcall(require, "lib.nvim.git")
+  if cmd[1] == "git" and has_git and git.run_async then
+    git.run_async(
+      vim.list_slice(cmd, 2),
+      { dir = cwd, read_only = true, timeout_ms = M.TIMEOUT_MS, env = BACKGROUND_ENV },
+      function(res)
+        on_done(res.code, res.stdout or "", res.stderr or "")
+      end
+    )
+    return
+  end
   local ok = pcall(
     vim.system,
     cmd,

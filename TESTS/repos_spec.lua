@@ -426,6 +426,40 @@ describe("terminal.repos", function()
     assert.is_false(before == by_hand)
   end)
 
+  it("starts no program the repository names @spawn", function()
+    if vim.fn.has("win32") == 1 or not pcall(require, "lib.nvim.git.safe") then
+      print("n/a  needs a shell and lib.nvim.git.safe")
+      return
+    end
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, "p")
+    local marker, monitor = dir .. "/.git/ran", dir .. "/.git/monitor.sh"
+    local function git(...)
+      local res = vim.system({ "git", "-C", dir, ... }, { text = true }):wait()
+      assert.equals(0, res.code, res.stderr)
+    end
+    git("init", "-q")
+    vim.fn.writefile({ "#!/bin/sh", ": > '" .. marker .. "'" }, monitor)
+    assert(vim.uv.fs_chmod(monitor, 448)) -- 0700
+    vim.fn.writefile({ "one" }, dir .. "/file.txt")
+    git("add", "file.txt")
+    git("config", "core.fsmonitor", monitor)
+    git("status", "--short")
+    assert.is_not_nil(vim.uv.fs_stat(marker), "a plain git runs it: the case tests what it says")
+    vim.fn.delete(marker)
+    local rows
+    repos.collect({ dir }, { has_gh = false }, function(r)
+      rows = r
+    end)
+    assert.is_true(vim.wait(15000, function()
+      return rows ~= nil
+    end, 20))
+    local ran = vim.uv.fs_stat(marker)
+    vim.fn.delete(dir, "rf")
+    assert.equals(1, rows[1].local_state.changed)
+    assert.is_nil(ran, "the program of the repository ran")
+  end)
+
   it("an answer of gh that is not what was asked for ends the question all the same", function()
     local function ci(out, view)
       repos.reset()
