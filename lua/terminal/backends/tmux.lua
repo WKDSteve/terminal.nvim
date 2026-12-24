@@ -329,6 +329,11 @@ function M.new(registry, runner, own_pane, opts)
 
   --- Type `text` into the pane: `-l` types it literally (no word of it is a key name) and, after
   --- `--`, none can be read as an option.
+  ---
+  --- A pane whose scrollback is being read (copy or view mode) hands every key to that mode, typed
+  --- text too: the line would be taken as mode commands and be gone, without an error. So the mode is
+  --- left first, in the same tmux process. A chooser (`choose-tree`) has no `cancel`: tmux says so
+  --- and nothing is typed.
   ---@param handle Terminal.Handle
   ---@param text string
   ---@return boolean
@@ -337,7 +342,22 @@ function M.new(registry, runner, own_pane, opts)
     if text:find("%z") then
       return false, "text contains a NUL byte"
     end
-    local res, err = tmux({ "send-keys", "-t", handle.pane, "-l", "--", M.word(text) })
+    local pane = handle.pane
+    local res, err = tmux({
+      "if-shell",
+      "-F",
+      "-t",
+      pane,
+      "#{pane_in_mode}",
+      ("send-keys -t %s -X cancel"):format(pane),
+      ";",
+      "send-keys",
+      "-t",
+      pane,
+      "-l",
+      "--",
+      M.word(text),
+    })
     if not res then
       return false, err
     end

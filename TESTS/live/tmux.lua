@@ -159,6 +159,12 @@ local ok, err = pcall(function()
     check("typed literally: " .. text, (seen_lines[text] or 0) == 2, cap)
   end
   check("the server survived hostile text", tmux("list-sessions").code == 0)
+  -- A pane somebody scrolled back in: the keys would go to copy mode, not to the program.
+  tmux("copy-mode", "-t", cat.pane)
+  local scrolled = backend.send(cat, "quick while scrolled\n")
+  check("text reaches a pane in copy mode", scrolled == true and vim.wait(5000, function()
+    return (cat_lines()["quick while scrolled"] or 0) == 2
+  end, 50), cat_lines())
   backend.close(cat)
 
   -- Words of a command that end in ';' stay words: tmux must not start another command from them.
