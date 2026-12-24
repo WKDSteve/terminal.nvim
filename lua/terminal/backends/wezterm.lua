@@ -8,7 +8,7 @@
 --- (`on_exit_cb` is never called). The differences from `native`: docs/backends.md.
 ---
 --- Every call is a short blocking `wezterm cli` process with a timeout, except `capture_async` (the
---- `adopt` refresh), which does not block. The runner is injected (`new(registry, runner)`), so the
+--- `adopt` refresh) and `prepare_send` (`send`), which do not block. The runner is injected (`new(registry, runner)`), so the
 --- specs run against a fake `wezterm` instead of a real one.
 ---@see terminal.backends.tmux
 
@@ -135,16 +135,17 @@ function M.new(registry, runner, own_pane)
   --- runner (specs) the runner is called from a scheduled callback instead of a process.
   ---@param args string[]
   ---@param on_done fun(res: Terminal.WezTermRun|nil, err: string|nil)
-  local function cli_async(args, on_done)
+  ---@param opts? Terminal.ExecOpts
+  local function cli_async(args, on_done, opts)
     local argv = { "wezterm", "cli" }
     vim.list_extend(argv, args)
     if runner == REAL_RUNNER then
-      require("terminal.core.exec").spawn(argv, nil, function(res)
+      require("terminal.core.exec").spawn(argv, opts, function(res)
         on_done(checked(args, res))
       end)
     else
       vim.schedule(function()
-        on_done(checked(args, runner(argv)))
+        on_done(checked(args, runner(argv, opts)))
       end)
     end
   end
@@ -302,6 +303,21 @@ function M.new(registry, runner, own_pane)
       return false, err
     end
     return true, nil
+  end
+
+  --- `send` in two steps (see the tmux backend): the returned function delivers without blocking
+  --- and calls `on_done(ok, err)` on the main loop.
+  ---@param handle Terminal.Handle
+  ---@param text string
+  ---@return fun(on_done: fun(ok: boolean, err: string|nil))
+  function backend.prepare_send(handle, text)
+    return function(on_done)
+      local exec = require("terminal.core.exec")
+      local timeout = exec.configured("multiplexer.timeout_ms", exec.DEFAULT_TIMEOUT_MS)
+      cli_async({ "send-text", "--pane-id", handle.pane, "--no-paste" }, function(res, err)
+        on_done(res ~= nil, err)
+      end, { stdin = text, timeout = timeout })
+    end
   end
 
   ---@internal

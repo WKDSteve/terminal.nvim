@@ -481,6 +481,11 @@ describe("terminal.backends.wezterm", function()
   end)
 end)
 
+--- A `send` to a pane is delivered after the call returns: wait until nothing is left to deliver.
+local function flush()
+  assert(vim.wait(1000, require("terminal.core.send_queue").idle), "a delivery did not finish")
+end
+
 describe("terminal facade with the wezterm backend", function()
   local terminal, state
   local saved = {}
@@ -691,8 +696,10 @@ describe("terminal facade with the wezterm backend", function()
     assert.is_true(terminal.run("ls", { name = "build" }))
     assert.equals(asked + 1, count("list"), "asked once")
     assert.equals(2, count("split-pane"))
+    flush()
     assert.equals(1, count("send-text"))
     assert.is_true(terminal.run("ls", { name = "build" }), "a shell now")
+    flush()
     assert.equals(2, count("send-text"))
   end)
 
@@ -755,6 +762,7 @@ describe("terminal facade with the wezterm backend", function()
     ---@diagnostic disable-next-line: duplicate-set-field
     vim.notify = function() end
     local function typed()
+      flush()
       for i = #state.calls, 1, -1 do
         if state.calls[i].argv[1] == "send-text" then
           return (state.calls[i].stdin:gsub("[\r\n]+$", ""))
@@ -783,6 +791,7 @@ describe("terminal facade with the wezterm backend", function()
 
   it("send types into the pane", function()
     terminal.send("ls", { newline = true })
+    flush()
     local last = state.calls[#state.calls]
     assert.equals("send-text", last.argv[1])
     assert.truthy(last.stdin:find("^ls"))
