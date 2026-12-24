@@ -565,6 +565,23 @@ function M.toggle(target)
   return opened ~= nil, err
 end
 
+---@internal
+--- Close the terminal `at` names. Answers, does not report.
+---@param at Terminal.Resolved
+---@return boolean closed
+---@return string|nil err
+local function close_impl(at)
+  local handle = state.registry:find(at.root, at.name)
+  if not handle then
+    return false, ("no terminal '%s' in this project"):format(at.name)
+  end
+  local ok, err = backend_of(handle).close(handle)
+  if not ok then
+    return false, ("terminal '%s': %s"):format(at.name, err or "cannot close")
+  end
+  return true, nil
+end
+
 --- Stop the terminal's job and remove it. Answers, does not report (like `hide`).
 ---@param target Terminal.Target|nil
 ---@return boolean closed
@@ -575,15 +592,7 @@ function M.close(target)
   if not at then
     return false, rerr
   end
-  local handle = state.registry:find(at.root, at.name)
-  if not handle then
-    return false, ("no terminal '%s' in this project"):format(at.name)
-  end
-  local ok, err = backend_of(handle).close(handle)
-  if not ok then
-    return false, ("terminal '%s': %s"):format(at.name, err or "cannot close")
-  end
-  return true, nil
+  return close_impl(at)
 end
 
 --- The terminals of the current project (all projects with `all = true`).
@@ -652,13 +661,81 @@ function M.summary()
   return out
 end
 
+---@internal
+--- `send` with the target already resolved.
+---@param text string
+---@param opts Terminal.SendOpts
+---@param at Terminal.Resolved
+---@return boolean sent
+---@return string|nil err
+local function send_impl(text, opts, at)
+  local target = vim.tbl_extend("keep", { name = at.name }, opts)
+  if opts.focus == nil then
+    target.focus = false
+  end
+  local handle, err = open_impl(target, nil, at)
+  if not handle then
+    return false, err
+  end
+  local payload = text
+  local is_windows = require("lib.nvim.cross.platform.is_windows")()
+  if is_windows then
+    -- Enter is CR there: cmd.exe drops an LF, so `a\nb` would run as the one command `ab`.
+    payload = payload:gsub("\r?\n", "\r")
+  end
+  if opts.newline then
+    payload = payload .. (is_windows and "\r" or "\n")
+  end
+  local ok, serr = backend_of(handle).send(handle, payload)
+  if not ok then
+    fail(("terminal '%s': %s"):format(handle.name, serr or "cannot send"))
+    return false, serr
+  end
+  if opts.newline or text:find("[\r\n]$") then
+    require("terminal.events").fire("TerminalCommandPost", {
+      name = handle.name,
+      backend = handle.backend,
+      command = (text:gsub("[\r\n]+$", "")),
+      direct = false,
+    })
+  end
+  return true, nil
+end
+
+---@internal
+--- The target of a terminal that is already known, whatever project the editor is in by then: a
+--- picker, a prompt or a cheatsheet answers from a window of its own, and there the name alone would
+--- be looked up in the project of the working directory -- another terminal, or a new one.
+---@param root string
+---@param name string
+---@return Terminal.Resolved
+local function known_target(root, name)
+  local handle = state.registry:find(root, name)
+  return { name = name, cwd = handle and handle.cwd or root, root = root }
+end
+
 --- Pick one of this project's terminals: open it, close it or send it a line (a picker of the lib.nvim
 --- kit, `vim.ui.select` without it). `:Terminal list`.
 ---@param opts? Terminal.PickerOpts
 ---@return boolean listed # false: there is no terminal to pick
 function M.pick(opts)
   backend()
-  return require("terminal.picker").open(M, opts)
+  local _, project = context.resolve(config.get("cwd"), state.deps)
+  return require("terminal.picker").open({
+    list = function(all)
+      M.list(true) -- (prunes what is gone)
+      return state.registry:list(not all and project or nil)
+    end,
+    open = function(target)
+      return open_impl({ name = target.name }, nil, known_target(target.root, target.name))
+    end,
+    close = function(target)
+      return close_impl(known_target(target.root, target.name))
+    end,
+    send = function(text, target)
+      return send_impl(text, { newline = target.newline }, known_target(target.root, target.name))
+    end,
+  }, opts)
 end
 
 --- Show the cheatsheet of the shell the cursor's terminal runs (the configured shell outside a
@@ -712,7 +789,11 @@ function M.cheatsheet(opts)
       return sheets.names(cfg)
     end,
     type_line = function(text)
-      M.send(text, { name = from and from.name or nil })
+      if from then
+        send_impl(text, {}, known_target(from.root, from.name))
+      else
+        M.send(text)
+      end
     end,
     prev_win = prev_win,
     was_terminal = was_terminal,
@@ -726,47 +807,6 @@ function M.cheatsheet(opts)
     end,
   })
   return shown ~= nil
-end
-
----@internal
---- `send` with the target already resolved.
----@param text string
----@param opts Terminal.SendOpts
----@param at Terminal.Resolved
----@return boolean sent
----@return string|nil err
-local function send_impl(text, opts, at)
-  local target = vim.tbl_extend("keep", { name = at.name }, opts)
-  if opts.focus == nil then
-    target.focus = false
-  end
-  local handle, err = open_impl(target, nil, at)
-  if not handle then
-    return false, err
-  end
-  local payload = text
-  local is_windows = require("lib.nvim.cross.platform.is_windows")()
-  if is_windows then
-    -- Enter is CR there: cmd.exe drops an LF, so `a\nb` would run as the one command `ab`.
-    payload = payload:gsub("\r?\n", "\r")
-  end
-  if opts.newline then
-    payload = payload .. (is_windows and "\r" or "\n")
-  end
-  local ok, serr = backend_of(handle).send(handle, payload)
-  if not ok then
-    fail(("terminal '%s': %s"):format(handle.name, serr or "cannot send"))
-    return false, serr
-  end
-  if opts.newline or text:find("[\r\n]$") then
-    require("terminal.events").fire("TerminalCommandPost", {
-      name = handle.name,
-      backend = handle.backend,
-      command = (text:gsub("[\r\n]+$", "")),
-      direct = false,
-    })
-  end
-  return true, nil
 end
 
 --- Send text to a terminal as typed input. Nothing is executed unless `newline` is true (or the
