@@ -57,6 +57,18 @@ describe("terminal (facade)", function()
     assert.equals(0, s.terminals)
   end)
 
+  it("an empty env starts the command like no env at all, without the ask bridge too", function()
+    terminal.setup({
+      shell = jobs.sleeper(),
+      ask = { enable = false },
+      commands = false,
+      keymaps = { preset = false },
+    })
+    local ok, err = terminal.run(jobs.sleeper(), { direct = true, env = {}, name = "noenv" })
+    assert.is_true(ok, err)
+    assert.same({ "noenv" }, terminal.names())
+  end)
+
   it("falls back to native when a named backend does not exist yet", function()
     terminal.setup({ backend = "tmux", commands = false, keymaps = { preset = false } })
     assert.equals("native", terminal.status().backend)
