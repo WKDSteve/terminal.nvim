@@ -72,6 +72,7 @@ answers.
 
 - [All options](docs/configuration.md) — every `setup()` option and its default.
 - [Commands](docs/commands.md) / [Bindings cheatsheet](docs/BINDINGS.md) — `:Terminal`, and every key and autocommand the plugin binds.
+- [Glossary](docs/GLOSSARY.md) — the terms this plugin uses, and what they mean here.
 
 ### Cheatsheet
 
