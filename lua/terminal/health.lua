@@ -119,6 +119,7 @@ function M.check()
     { "lib.nvim.terminal", "kitty detection" },
     { "lib.nvim.cross.shell_quote", "quoting for the typed command line" },
     { "lib.nvim.cross.fs.expand_path", "~ and $VAR in :Terminal run --dir=" },
+    { "lib.nvim.cross.open_default", "opening a CI run on Windows and WSL" },
     { "lib.nvim.cross.platform.is_windows", "platform checks" },
     { "lib.nvim.terminal.osc", "escape sequences for the status export" },
     { "lib.nvim.debounce", "status debounce" },
