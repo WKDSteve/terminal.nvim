@@ -125,6 +125,9 @@ function M.open(opts)
     M.refresh(opts)
     return state.buf
   end
+  -- What a panel closed with `:q` a moment ago still holds (its timer): the variable is about to
+  -- name the new one.
+  M.close()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.bo[buf].bufhidden = "wipe"
   vim.bo[buf].filetype = "terminal-repos"
@@ -172,7 +175,11 @@ function M.open(opts)
     buffer = buf,
     once = true,
     callback = function()
-      vim.schedule(M.close)
+      vim.schedule(function()
+        if state.buf == buf then -- not a panel opened since
+          M.close()
+        end
+      end)
     end,
   })
 

@@ -591,6 +591,44 @@ describe("terminal.repos.panel", function()
     assert.is_false(panel.is_open())
   end)
 
+  it("closed with :q and opened again at once, it stays open and leaves no timer", function()
+    local opts = {
+      list = function()
+        return {}
+      end,
+      collect = { exec = fake({}), has_gh = true },
+    }
+    local original = vim.uv.new_timer
+    local timers = {}
+    -- Test double: the real timers, remembered; restored below.
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.uv.new_timer = function()
+      local timer = original()
+      timers[#timers + 1] = timer
+      return timer
+    end
+    panel.open(opts)
+    vim.cmd("quit")
+    local buf = panel.open(opts)
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.uv.new_timer = original
+    -- What the first panel scheduled runs before this does.
+    local later = false
+    vim.schedule(function()
+      later = true
+    end)
+    assert.is_true(vim.wait(5000, function()
+      return later
+    end, 10))
+    assert.is_true(panel.is_open())
+    assert.is_true(vim.api.nvim_buf_is_valid(buf))
+    panel.close()
+    assert.equals(2, #timers)
+    for _, timer in ipairs(timers) do
+      assert.is_true(timer:is_closing())
+    end
+  end)
+
   it("y copies the approval command of the line under the cursor", function()
     local runs = vim.json.encode({
       {
