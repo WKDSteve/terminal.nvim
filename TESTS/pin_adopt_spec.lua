@@ -103,6 +103,29 @@ describe("terminal pin / adopt", function()
       assert.equals("wezterm", terminal.list()[1].backend)
     end)
 
+    it("a command its on_exit starts again does not stay behind out of reach", function()
+      boot(true)
+      local function start(on_exit)
+        assert.is_true((terminal.run(jobs.sleeper(), {
+          name = "work",
+          direct = true,
+          close = "never",
+          on_exit = on_exit,
+        })))
+      end
+      start(function()
+        start(nil)
+      end)
+      jobs.settle()
+      local ok, err = terminal.pin({ name = "work" })
+      assert.is_true(ok, err)
+      local left = vim.tbl_filter(function(b)
+        return vim.bo[b].buftype == "terminal"
+      end, vim.api.nvim_list_bufs())
+      assert.same({}, left)
+      assert.equals("wezterm", terminal.list()[1].backend)
+    end)
+
     it("then toggle/close act on the pane through its own backend", function()
       boot(true)
       terminal.open({ name = "work" })

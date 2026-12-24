@@ -343,12 +343,38 @@ local function find_live(root, name)
   return h
 end
 
+---@internal
+--- End `handle` so that its name is free. Ending a job runs its `on_exit`, and one that keeps a
+--- command alive starts it again under the same name while `close` still waits: the caller's own
+--- start would then replace that terminal in the registry and leave it running, out of reach. So what
+--- was started meanwhile is ended as well, once; a name that is taken yet again is not free.
+---@param handle Terminal.Handle
+---@return boolean ok
+---@return string|nil err
+local function vacate(handle)
+  local id = handle.id
+  local current = handle ---@type Terminal.Handle|nil
+  for _ = 1, 2 do
+    ---@cast current Terminal.Handle
+    local closed, err = backend_of(current).close(current)
+    if not closed then
+      return false, err
+    end
+    current = state.registry:get(id)
+    if not current then
+      return true, nil
+    end
+  end
+  return false, "it is started again whenever it ends (its on_exit)"
+end
+
 ---@type Terminal.Host
 local host = {
   fail = fail,
   resolve = resolve,
   find_live = find_live,
   backend_of = backend_of,
+  vacate = vacate,
   multiplexer = multiplexer,
   backend = backend,
   build_spec = build_spec,
@@ -856,7 +882,7 @@ local function run_direct(b, cmd, opts, at)
   end
   local old = state.registry:find(root, name)
   if old then
-    local closed, cerr = backend_of(old).close(old)
+    local closed, cerr = vacate(old)
     if not closed then
       -- The earlier terminal is still there (a pane that could not be killed): starting another
       -- under the same name would orphan it.

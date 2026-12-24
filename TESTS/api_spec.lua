@@ -69,6 +69,52 @@ describe("terminal (facade)", function()
     assert.same({ "noenv" }, terminal.names())
   end)
 
+  describe("a command that its on_exit starts again", function()
+    --- The buffers of all terminals, whether the registry knows them or not.
+    ---@return integer[]
+    local function terminal_buffers()
+      return vim.tbl_filter(function(b)
+        return vim.bo[b].buftype == "terminal"
+      end, vim.api.nvim_list_bufs())
+    end
+
+    --- Run a sleeper as "w" that comes back `times` times when it ends.
+    ---@param times integer
+    local function keep_alive(times)
+      local function again()
+        terminal.run(jobs.sleeper(), {
+          name = "w",
+          direct = true,
+          layout = "split",
+          close = "never",
+          on_exit = function()
+            if times > 0 then
+              times = times - 1
+              again()
+            end
+          end,
+        })
+      end
+      again()
+      jobs.settle()
+    end
+
+    it("run replaces it and leaves no terminal out of reach", function()
+      keep_alive(1)
+      local ok, err, handle = terminal.run(jobs.sleeper(), { name = "w", direct = true })
+      assert.is_true(ok, err)
+      assert.same({ handle.bufnr }, terminal_buffers())
+    end)
+
+    it("run gives up on one that always comes back, and it stays in reach", function()
+      keep_alive(2)
+      local ok, err = terminal.run(jobs.sleeper(), { name = "w", direct = true })
+      assert.is_false(ok)
+      assert.truthy(err:find("started again", 1, true))
+      assert.same({ terminal.list()[1].bufnr }, terminal_buffers())
+    end)
+  end)
+
   it("falls back to native when a named backend does not exist yet", function()
     terminal.setup({ backend = "tmux", commands = false, keymaps = { preset = false } })
     assert.equals("native", terminal.status().backend)

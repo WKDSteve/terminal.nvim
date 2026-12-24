@@ -122,7 +122,7 @@ end
 ---@return Terminal.Handle|nil pane
 ---@return string|nil err
 local function swap(host, plan)
-  local closed, cerr = host.backend_of(plan.handle).close(plan.handle)
+  local closed, cerr = host.vacate(plan.handle)
   if not closed then
     -- The native terminal is still registered (its window refused to close): a pane under the
     -- same name would replace its entry and orphan it. The pin does not happen.
