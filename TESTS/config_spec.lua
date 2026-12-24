@@ -252,8 +252,8 @@ describe("terminal.config", function()
         { "a", "b" },
         { "1", "2", "3", "4", "5", "6", "7", "8" },
       }
-      if vim.fn.has("nvim-0.12") == 1 then
-        good_borders[#good_borders + 1] = "bold" -- new in 0.12, refused by nvim_open_win before
+      if vim.list_contains(vim.fn.getcompletion("set winborder=", "cmdline"), "bold") then
+        good_borders[#good_borders + 1] = "bold" -- not every 0.11 has it
       end
       for _, good in ipairs(good_borders) do
         assert.same({}, config.setup({ float = { border = good } }), vim.inspect(good))
@@ -329,13 +329,9 @@ describe("terminal.config", function()
       vim.api.nvim_buf_delete(buf, { force = true })
     end)
 
-    it("the border name list takes 'bold' only from Neovim 0.12 on", function()
-      local with = config.border_names(function(feature)
-        return feature == "nvim-0.12" and 1 or 0
-      end)
-      local without = config.border_names(function()
-        return 0
-      end)
+    it("the border name list takes 'bold' only where 'winborder' knows it", function()
+      local with = config.border_names({ "none", "single", "bold" })
+      local without = config.border_names({ "none", "single" })
       assert.is_true(vim.tbl_contains(with, "bold"))
       assert.is_false(vim.tbl_contains(without, "bold"))
       for _, name in ipairs({ "none", "single", "double", "rounded", "solid", "shadow" }) do
