@@ -653,7 +653,7 @@ function M.new(registry)
     -- without the ones the user asked for).
     if handle.layout == "float" or spec.layout == "float" then
       api.nvim_win_call(win, function()
-        require("terminal.bindings.autocmds").set_window_options(
+        require("terminal.core.window_options").set(
           require("terminal.config").get("window_options")
         )
       end)

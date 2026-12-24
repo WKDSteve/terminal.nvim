@@ -19,22 +19,6 @@ local function augroup(name)
   return require("lib.nvim.bindings.autocmd").group("terminal." .. name, true)
 end
 
---- The configured options for the current window, local to it: they must not bleed into others. For
---- `TermOpen`, and for the native backend when it shows a terminal again in a window that does not get
---- them from Neovim.
----@param wo Terminal.WindowOptionsConfig `window_options` of the config
----@return nil
-function M.set_window_options(wo)
-  if not wo.enable then
-    return
-  end
-  vim.opt_local.number = wo.number
-  vim.opt_local.relativenumber = wo.relativenumber
-  vim.opt_local.signcolumn = wo.signcolumn
-  vim.opt_local.spell = wo.spell
-  vim.opt_local.cursorline = wo.cursorline
-end
-
 ---@internal
 --- Normalized window options in every terminal window, on open.
 ---@param cfg Terminal.Config
@@ -47,7 +31,7 @@ local function window_options(cfg)
   end
   require("lib.nvim.bindings.autocmd").create("TermOpen", function(ev)
     vim.api.nvim_buf_call(ev.buf, function()
-      M.set_window_options(wo)
+      require("terminal.core.window_options").set(wo)
     end)
   end, { group = group, desc = "terminal.nvim: normalize terminal window options" })
 end
