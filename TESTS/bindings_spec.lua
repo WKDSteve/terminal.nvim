@@ -408,6 +408,21 @@ describe("terminal bindings", function()
       assert.same({ "npm", "test" }, plain)
     end)
 
+    it("run types the command as it was written: blanks and backslashes stay", function()
+      terminal.setup({ keymaps = { preset = false } })
+      local typed
+      -- Test double: the line that would be typed, no terminal is started; `terminal` is reloaded for every case.
+      ---@diagnostic disable-next-line: duplicate-set-field
+      terminal.run = function(cmd, opts)
+        typed = { cmd, opts.name, opts.layout }
+        return true
+      end
+      vim.cmd([[Terminal run --name=w  --layout=split --  rm a\ b "x  y" 'c\\d' -- --name=z]])
+      assert.same({ [[rm a\ b "x  y" 'c\\d' -- --name=z]], "w", "split" }, typed)
+      vim.cmd([[Terminal run   echo	'ä  ö' | cat]])
+      assert.same({ "echo\t'ä  ö' | cat" }, typed)
+    end)
+
     it("send selection types the selected lines; several lines need --exec", function()
       terminal.setup({ shell = jobs.sleeper(), start_insert = false })
       vim.cmd("enew")

@@ -392,13 +392,15 @@ end
 --- Split the raw words of `:Terminal run ...` into the leading flags and the command.
 ---
 --- The words come from the unparsed command line (`ctx.raw.fargs`), so what follows the flags is
---- passed on **verbatim**: a `--` ends the flags and is itself dropped, any later `--word` or a
---- second `--` stays part of the command.
+--- passed on as it is: a `--` ends the flags and is itself dropped, any later `--word` or a second
+--- `--` stays part of the command. The words are the argv of `--direct`; a line for the shell is
+--- taken from the unsplit text (`text_from`).
 --- `--dir=` is expanded (`~`, `$VAR`) the way the composer's DIR type does it; whether it is a
 --- directory is checked by `run` itself.
 ---@param fargs string[] Words of the command line, starting with the subcommand `run`
 ---@return Terminal.RunOpts opts # name / layout / dir / direct
 ---@return string[] command
+---@return integer first # Index in `fargs` of the first word of the command
 function M.parse_run(fargs)
   local opts = {}
   local i = 2 -- fargs[1] is "run"
@@ -424,7 +426,26 @@ function M.parse_run(fargs)
   for j = i, #fargs do
     command[#command + 1] = fargs[j]
   end
-  return opts, command
+  return opts, command, i
+end
+
+---@internal
+--- `args`, the unsplit text of a command line, from its word number `first` on. Neovim's words
+--- (`<f-args>`) have lost what a shell needs: a run of blanks, and the backslash of `\\` and of
+--- `\ `, so `rm a\ b` joined again would name two files. Words end where Neovim ends them: at a blank
+--- that no backslash escapes.
+---@param args string
+---@param first integer
+---@return string
+function M.text_from(args, first)
+  local pos = args:match("^[ \t]*()")
+  for _ = 2, first do
+    while pos <= #args and not args:find("^[ \t]", pos) do
+      pos = pos + (args:find("^\\[\\ \t]", pos) and 2 or 1)
+    end
+    pos = args:match("^[ \t]*()", pos)
+  end
+  return args:sub(pos)
 end
 
 --- Register the `:Terminal` command.
@@ -599,7 +620,7 @@ function M.setup()
         },
         desc = "Run a command (typed as a line; --direct starts it as the job itself); put -- before a command with dashed words",
         run = function(ctx)
-          local opts, command = M.parse_run(ctx.raw.fargs or {})
+          local opts, command, first = M.parse_run(ctx.raw.fargs or {})
           if #command == 0 then
             notify.warn("run: no command given")
             return
@@ -607,7 +628,7 @@ function M.setup()
           if opts.direct then
             terminal.run(command, opts)
           else
-            terminal.run(table.concat(command, " "), opts)
+            terminal.run(M.text_from(ctx.raw.args, first), opts)
           end
         end,
       },
