@@ -363,6 +363,30 @@ describe("terminal.repos", function()
     assert.matches("not a git repository", repos.format(rows[1]))
   end)
 
+  -- Signals exist on POSIX only; the case is not registered elsewhere.
+  if vim.fn.has("win32") == 0 and vim.fn.executable("sh") == 1 then
+    it("a git that a signal ended is a failure, not a clean repository", function()
+      local git = fake({ [LIST] = { 0, "[]" } })
+      local function exec(cmd, cwd, on_done)
+        if cmd[1] ~= "git" then
+          return git(cmd, cwd, on_done)
+        end
+        -- The branch line is out, the changed files are not: half of `git status`.
+        local half = "echo '## main...origin/main'; kill -9 $$"
+        repos.default_exec({ "sh", "-c", half }, vim.fn.getcwd(), on_done)
+      end
+      local rows
+      repos.collect({ "/r/killed" }, { exec = exec, has_gh = true }, function(r)
+        rows = r
+      end)
+      vim.wait(5000, function()
+        return rows ~= nil
+      end, 10)
+      assert.is_nil(rows[1].local_state)
+      assert.equals("git failed (exit 137)", rows[1].local_error) -- 128 + SIGKILL
+    end)
+  end
+
   it("throttles: a second collect inside the interval asks nobody, force asks again", function()
     local exec, calls = fake({ [STATUS] = { 0, "## main\n" }, [LIST] = { 0, "[]" } })
     collect({ "/r/a" }, { exec = exec, has_gh = true })
