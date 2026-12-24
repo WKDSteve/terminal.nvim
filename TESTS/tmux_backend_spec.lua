@@ -1219,6 +1219,18 @@ describe("terminal facade with the tmux backend", function()
     end
   )
 
+  it("run types no line into the pane of a direct command; a pane that is gone is free", function()
+    boot()
+    local _, _, job = terminal.run({ "make" }, { direct = true, name = "build" })
+    local ok, err = terminal.run("ls", { name = "build" })
+    assert.is_false(ok)
+    assert.truthy(err:find("still running", 1, true), err)
+    assert.equals(0, #state.keys)
+    state.panes[job.pane] = nil -- the program ended, its pane with it
+    assert.is_true(terminal.run("ls", { name = "build" }))
+    assert.equals(1, #state.keys)
+  end)
+
   it("run --direct with an env the pane cannot take keeps the earlier terminal", function()
     boot()
     local first = terminal.open({ name = "build" })

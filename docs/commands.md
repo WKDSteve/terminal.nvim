@@ -113,6 +113,11 @@ This is deliberate — a selection that contains a line break would otherwise ru
   makes the call fail with `cannot replace the earlier one: <reason>`, and it stays), and from Lua
   `on_exit(code)` reports the exit code: `run({ "make" }, { direct = true, on_exit = fn })`.
   The words after `--direct` are the argv.
+- A `run` without `--direct` is refused while a `--direct` command is still running in the terminal of that name
+  (without `--name=` both use `run.name`): there is no shell in it, the line would be input of the program.
+  Give one of them a `--name=`, or type into the program on purpose with `send`. Once the command has ended, `run` starts
+  a shell under the name as usual. A tmux or WezTerm pane does not report the end of its command: there it
+  counts as running while the pane exists.
 - Put `--` before a command that has dashed words of its own: `:Terminal run -- git log --oneline`.
   Everything after the flags (or after the `--`) is passed on verbatim.
 - `send` with several lines needs `--exec` (typing a line break presses Enter, so each line would run; on Windows it is sent as CR, the Enter of a shell there);

@@ -210,6 +210,16 @@ describe("terminal pin / adopt", function()
       assert.is_false(again.session)
     end)
 
+    it("a pinned direct command still gets no line of a run", function()
+      boot(true)
+      terminal.run(jobs.sleeper(), { name = "lg", direct = true })
+      jobs.settle()
+      assert.is_true((terminal.pin({ name = "lg" })))
+      local ok, err = terminal.run("ls", { name = "lg" })
+      assert.is_false(ok)
+      assert.truthy(err:find("still running", 1, true), err)
+    end)
+
     it("a run with direct started again keeps its close, title and float", function()
       boot(true, { float = { border = "single", title = true, width = 0.8 } })
       local ok = terminal.run(jobs.sleeper(), {

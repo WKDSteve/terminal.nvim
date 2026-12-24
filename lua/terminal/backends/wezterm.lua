@@ -269,6 +269,7 @@ function M.new(registry, runner, own_pane)
       backend = "wezterm",
       pane = pane,
       layout = spec.layout,
+      rerun = spec.rerun,
     }
     registry:add(handle)
     -- A new pane takes focus; without focus the caller wants to stay where it was.

@@ -480,6 +480,49 @@ describe("terminal (facade)", function()
       assert.equals(3, code)
     end)
 
+    it("a line is not typed into a direct command that is running, but send is", function()
+      local name = "run" -- `run.name`: where both go without a name
+      local ok, _, job = terminal.run(jobs.sleeper(), { direct = true, focus = false })
+      assert.is_true(ok)
+      assert.equals(name, job.name)
+      local sent = jobs.record_sends(function()
+        for _, cmd in ipairs({ "make test", { "make", "test" } }) do
+          local started, err = terminal.run(cmd)
+          assert.is_false(started)
+          assert.truthy(err:find("'run'", 1, true), err)
+          assert.truthy(err:find("still running", 1, true), err)
+        end
+      end)
+      assert.same({}, sent)
+      assert.equals(job, terminal.list()[1], "the job stays as it was")
+      assert.is_nil(job.exited)
+      -- another name is free, and `send` is the way to type into a program
+      sent = jobs.record_lines(function()
+        assert.is_true(terminal.run("make test", { name = "shell" }))
+        assert.is_true(terminal.send("q", { name = name }))
+      end)
+      assert.same({ "make test", "q" }, { vim.trim(sent[1].text), sent[2].text })
+      assert.equals(job.job, sent[2].job)
+    end)
+
+    it("a line goes to a new shell under the name once the direct command has ended", function()
+      local _, _, job = terminal.run(jobs.exit_with(0), { direct = true, focus = false })
+      assert.is_true(jobs.wait(function()
+        return job.exited == true
+      end))
+      jobs.settle()
+      local sent = jobs.record_sends(function()
+        assert.is_true(terminal.run("make test"))
+      end)
+      assert.equals(1, #sent)
+      assert.not_equals(job.job, sent[1].job)
+      -- a shell now: the next line goes to the same one
+      local again = jobs.record_sends(function()
+        assert.is_true(terminal.run("make test"))
+      end)
+      assert.equals(sent[1].job, again[1].job)
+    end)
+
     it("direct: runs again under the same name and replaces the earlier terminal", function()
       terminal.run(jobs.sleeper(), { direct = true, name = "job", focus = false })
       local first = terminal.list()[1]

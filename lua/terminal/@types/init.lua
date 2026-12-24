@@ -293,7 +293,7 @@
 ---@field on_exit_cb? fun(code: integer) Called once with the job's exit code.
 ---@field title? string Window title of a float (default: `name`).
 ---@field session? boolean `false`: the terminal is left out of a saved session (native backend, `Terminal.Handle.session`).
----@field rerun? Terminal.RunRecord What `run` with `direct` was given, kept on the handle (native backend, `Terminal.Handle.rerun`).
+---@field rerun? Terminal.RunRecord What `run` with `direct` was given, kept on the handle (`Terminal.Handle.rerun`).
 
 --- The options of a `run` with `direct` that a saved session repeats when it starts the command
 --- again (`env` and the callbacks are not: a sidecar holds no secrets and no code).
@@ -366,7 +366,7 @@
 ---@field cmd? string|string[] The command it was started with (nil: the shell). Used by `pin`.
 ---@field cwd? string The directory it was started in. Used by `pin`.
 ---@field session? boolean `false`: started by `run` with `session = false`, left out of a saved session (native backend only).
----@field rerun? Terminal.RunRecord Started by `run` with `direct`: its `close`, `title` and `float`, which a saved session repeats (native backend only).
+---@field rerun? Terminal.RunRecord Started by `run` with `direct`: its `close`, `title` and `float`, which a saved session repeats (native backend only). Set as long as the handle lives, on every backend: `run` without `direct` types nothing into it while the command runs.
 
 ---@class Terminal.Backend
 ---@field name string
