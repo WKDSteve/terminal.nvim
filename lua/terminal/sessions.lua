@@ -225,6 +225,9 @@ function M.validate(decoded)
       type(d) == "table"
       and type(d.name) == "string"
       and d.name ~= ""
+      -- (Vimscript functions raise on a NUL; no terminal and no directory has one in its name)
+      and not d.name:find("%z")
+      and not (type(d.cwd) == "string" and d.cwd:find("%z"))
       and not seen[d.name]
       and vim.list_contains(layouts, d.layout)
     then
