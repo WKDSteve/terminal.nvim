@@ -8,13 +8,16 @@
 
 local M = {}
 
+--- The hint of a multiplexer that answered "there is no such pane".
+local PANE_GONE = "the pane is gone"
+
 --- Failures with an obvious cause: a plain (case-insensitive) fragment of the output, and what to
 --- tell the user. The first match wins.
 ---@type { tool: string, fragment: string, hint: string }[]
 local KNOWN = {
   { tool = "tmux", fragment = "no server running", hint = "start tmux, or run Neovim inside it" },
   { tool = "tmux", fragment = "error connecting to", hint = "the tmux server is not reachable" },
-  { tool = "tmux", fragment = "can't find pane", hint = "the pane is gone" },
+  { tool = "tmux", fragment = "can't find pane", hint = PANE_GONE },
   { tool = "tmux", fragment = "can't find window", hint = "the window is gone" },
   { tool = "tmux", fragment = "can't find session", hint = "the session is gone" },
   {
@@ -22,7 +25,7 @@ local KNOWN = {
     fragment = "failed to connect",
     hint = "is WezTerm running? ($WEZTERM_UNIX_SOCKET)",
   },
-  { tool = "wezterm", fragment = "not found", hint = "the pane is gone" },
+  { tool = "wezterm", fragment = "not found", hint = PANE_GONE },
   {
     tool = "wezterm",
     fragment = "no such file or directory",
@@ -74,6 +77,14 @@ function M.reason(tool, output)
   end
   why = shown
   return why
+end
+
+--- Whether a failed call says that the pane does not exist. Every other failure (a timeout, a
+--- multiplexer that cannot be reached) leaves that open.
+---@param err string|nil An error text built with `reason`
+---@return boolean
+function M.pane_gone(err)
+  return err ~= nil and err:find("(" .. PANE_GONE .. ")", 1, true) ~= nil
 end
 
 return M

@@ -1,7 +1,8 @@
 ---@module 'terminal.adopt'
 --- `adopt`: a multiplexer terminal's screen in a read-only buffer -- a *view*, not a transfer.
 ---
---- The buffer refreshes once a second while it is visible and stops when the pane is gone. The
+--- The buffer refreshes once a second while it is visible and stops when the pane is gone. A refresh
+--- that fails for another reason (a timeout) is tried again, a limited number of times. The
 --- first picture is taken synchronously; the refreshes do not block the editor. The text
 --- is whatever the multiplexer reports for the pane, with control characters replaced.
 ---
@@ -17,6 +18,22 @@ local M = {}
 ---@return integer
 local function refresh_ms()
   return require("terminal.core.exec").configured("adopt.refresh_ms", 1000)
+end
+
+--- How many refreshes in a row may fail before the view ends: a multiplexer that is busy for a moment
+--- is not a pane that is gone, one that never answers must not be asked for ever.
+local MAX_FAILURES = 5
+
+--- Longest pause before a failed refresh is tried again (a longer `adopt.refresh_ms` stays as it is).
+local MAX_RETRY_MS = 30000
+
+---@internal
+--- Pause before the next refresh: `adopt.refresh_ms`, doubled with every failure in a row.
+---@param failures integer
+---@return integer
+local function pause_ms(failures)
+  local base = refresh_ms()
+  return math.max(base, math.min(base * 2 ^ failures, MAX_RETRY_MS))
 end
 
 ---@internal
@@ -101,7 +118,11 @@ function M.run(host, target)
     return nil, err
   end
 
-  --- Show a capture; false when the view is over (buffer gone, or the pane cannot be captured).
+  local failures = 0 -- in a row
+  local last = {} ---@type string[] the last picture
+
+  --- Show a capture; false when the view is over (buffer gone, pane gone, or no answer for too long).
+  --- While it is tried again the last picture stays, with a line below that says so.
   ---@param text string|nil
   ---@param cerr string|nil
   ---@return boolean
@@ -109,16 +130,39 @@ function M.run(host, target)
     if not vim.api.nvim_buf_is_valid(buf) then
       return false
     end
-    local lines = text and pane_lines(text) or { "-- " .. (cerr or "pane is gone") .. " --" }
+    local lines
+    local over = false
+    if text then
+      failures = 0
+      last = pane_lines(text)
+      lines = last
+    else
+      failures = failures + 1
+      local why = cerr or "no answer"
+      if require("terminal.core.errors").pane_gone(cerr) then
+        over = true
+      elseif failures >= MAX_FAILURES then
+        over = true
+        why = ("%s; gave up after %d tries, adopt again to retry"):format(why, failures)
+      end
+      if over then
+        lines = { "-- " .. why .. " --" }
+      else
+        lines = vim.list_extend({}, last)
+        lines[#lines + 1] = ("-- %s; trying again --"):format(why)
+      end
+    end
     vim.bo[buf].modifiable = true
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
     vim.bo[buf].modifiable = false
-    return text ~= nil
+    return not over
   end
 
   -- The first picture is taken synchronously, so the buffer has content when `adopt` returns (a
   -- command the user just typed); every later refresh runs without blocking the editor.
-  apply(capture(handle))
+  if not apply(capture(handle)) then
+    return buf, nil -- the pane is gone: nothing to refresh
+  end
 
   -- A one-shot timer, armed again only after the refresh has ended: no overlapping captures, and
   -- `stop` is safe to call twice (closing a closed handle raises).
@@ -140,7 +184,7 @@ function M.run(host, target)
     local tick
     local function rearm()
       if not done then
-        timer:start(refresh_ms(), 0, tick)
+        timer:start(pause_ms(failures), 0, tick)
       end
     end
     tick = vim.schedule_wrap(function()
@@ -170,7 +214,7 @@ function M.run(host, target)
         rearm()
       end
     end)
-    timer:start(refresh_ms(), 0, tick)
+    rearm()
   end
   -- Without a timer (libuv out of handles) the view still shows the screen as of now.
 
