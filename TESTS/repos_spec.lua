@@ -387,6 +387,45 @@ describe("terminal.repos", function()
     end)
   end
 
+  it("asks git without taking the index lock of a repository in use @spawn", function()
+    if vim.fn.executable("git") ~= 1 then
+      print("n/a  git is not on $PATH")
+      return
+    end
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, "p")
+    local function git(...)
+      local res = vim.system({ "git", "-C", dir, ... }, { text = true }):wait()
+      assert.equals(0, res.code, res.stderr)
+    end
+    git("init", "-q")
+    vim.fn.writefile({ "one" }, dir .. "/file.txt")
+    git("add", "file.txt")
+    -- The same content under another time: a plain `git status` writes what it finds into the index.
+    assert(vim.uv.fs_utime(dir .. "/file.txt", 1000000000, 1000000000))
+    local function index()
+      local f = assert(io.open(dir .. "/.git/index", "rb"))
+      local bytes = f:read("*a")
+      f:close()
+      return bytes
+    end
+    local before = index()
+    local rows
+    repos.collect({ dir }, { has_gh = false }, function(r)
+      rows = r
+    end)
+    assert.is_true(vim.wait(15000, function()
+      return rows ~= nil
+    end, 20))
+    local after = index()
+    git("status", "--short") -- the same question by hand does write: the case tests what it says
+    local by_hand = index()
+    vim.fn.delete(dir, "rf")
+    assert.equals(1, rows[1].local_state.changed)
+    assert.is_true(before == after, "the index was written")
+    assert.is_false(before == by_hand)
+  end)
+
   it("throttles: a second collect inside the interval asks nobody, force asks again", function()
     local exec, calls = fake({ [STATUS] = { 0, "## main\n" }, [LIST] = { 0, "[]" } })
     collect({ "/r/a" }, { exec = exec, has_gh = true })
