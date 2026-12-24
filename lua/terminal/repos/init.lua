@@ -11,6 +11,7 @@
 ---@see terminal.repos.classify
 
 local classify = require("terminal.repos.classify")
+local exec_result = require("terminal.core.exec").result
 
 local M = {}
 
@@ -60,8 +61,10 @@ function M.default_exec(cmd, cwd, on_done)
     cmd,
     { cwd = cwd, text = true, timeout = M.TIMEOUT_MS },
     function(res)
+      -- A killed `git` reports code 0 and a signal: its half list must not read as "clean".
+      local r = exec_result(res)
       vim.schedule(function()
-        on_done(res.code, res.stdout or "", res.stderr or "")
+        on_done(r.code, r.stdout, r.stderr)
       end)
     end
   )
@@ -122,7 +125,8 @@ local function refresh_local(row, exec, done)
       row.local_error = nil
     else
       row.local_state = nil
-      row.local_error = first_line(err) ~= "" and first_line(err) or "not a git repository"
+      row.local_error = first_line(err) ~= "" and first_line(err)
+        or "git failed (exit " .. tostring(code) .. ")"
     end
     done()
   end)
