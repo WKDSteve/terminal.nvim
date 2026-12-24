@@ -53,13 +53,18 @@ local function now_ms()
   return vim.uv.hrtime() / 1e6
 end
 
+--- `git status` refreshes the index on the side and takes `index.lock` for it. The panel asks on its
+--- own while the user works in the very same repository: a commit that starts in that moment would fail
+--- with "Unable to create index.lock". git's own switch for such background questions.
+local BACKGROUND_ENV = { GIT_OPTIONAL_LOCKS = "0" }
+
 --- The default executor: a process via `vim.system`, never a shell.
 ---@type Terminal.RepoExec
 function M.default_exec(cmd, cwd, on_done)
   local ok = pcall(
     vim.system,
     cmd,
-    { cwd = cwd, text = true, timeout = M.TIMEOUT_MS },
+    { cwd = cwd, text = true, timeout = M.TIMEOUT_MS, env = BACKGROUND_ENV },
     function(res)
       -- A killed `git` reports code 0 and a signal: its half list must not read as "clean".
       local r = exec_result(res)
