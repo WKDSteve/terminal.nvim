@@ -36,7 +36,8 @@ local function started(os_name, fn)
     return 1
   end
   vim.fn.jobstart = function(argv)
-    seen[#seen + 1] = argv
+    -- the program without its folder
+    seen[#seen + 1] = vim.list_extend({ argv[1]:match("[^/\\]*$") }, argv, 2)
     return 1
   end
   vim.system = function(argv)
