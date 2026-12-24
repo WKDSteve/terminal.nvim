@@ -10,9 +10,9 @@
 local BASE = ("/tmp/terminal-sheet-%d"):format(vim.uv.os_getpid())
 local NVIM = vim.v.progpath
 
-vim.fn.mkdir(BASE, "p", tonumber("700", 8))
+vim.fn.mkdir(BASE, "p", tonumber("700", 8) --[[@as any]])
 for _, dir in ipairs({ "home", "config", "data", "state", "cache", "run" }) do
-  vim.fn.mkdir(BASE .. "/" .. dir, "p", tonumber("700", 8))
+  vim.fn.mkdir(BASE .. "/" .. dir, "p", tonumber("700", 8) --[[@as any]])
 end
 
 ---@param name string

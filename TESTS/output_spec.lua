@@ -98,7 +98,7 @@ describe("terminal.output", function()
 
   it("hands the name of the file over as one word, whatever the temp folder is called", function()
     local NAME = "TERMINAL_NVIM_OUTPUT_SPEC"
-    local mark = "let g:terminal_output_spec = 1"
+    local mark = "let terminal_output_spec = 1" -- a global variable; without `g:`, as Windows takes no `:` in a name
     local names = { "a b", "$" .. NAME, "+" .. mark, "50%", "a#b", "a'b" }
     if vim.fn.has("win32") == 0 then
       vim.list_extend(names, { "a\n" .. mark, "a|" .. mark, "`=(`" })
