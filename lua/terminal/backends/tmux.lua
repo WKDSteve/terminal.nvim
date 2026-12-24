@@ -146,10 +146,11 @@ function M.new(registry, runner, own_pane, opts)
   --- runner (specs) the runner is called from a scheduled callback instead of a process.
   ---@param args string[]
   ---@param on_done fun(res: Terminal.TmuxRun|nil, err: string|nil)
-  local function tmux_async(args, on_done)
+  ---@param opts_exec? Terminal.ExecOpts
+  local function tmux_async(args, on_done, opts_exec)
     local argv = argv_of(args)
     if runner == REAL_RUNNER then
-      require("terminal.core.exec").spawn(argv, nil, function(res)
+      require("terminal.core.exec").spawn(argv, opts_exec, function(res)
         on_done(checked(args, res))
       end)
     else
@@ -328,6 +329,28 @@ function M.new(registry, runner, own_pane, opts)
     return handle, nil
   end
 
+  ---@internal
+  ---@param pane string
+  ---@param text string
+  ---@return string[] args
+  local function send_args(pane, text)
+    return {
+      "if-shell",
+      "-F",
+      "-t",
+      pane,
+      "#{pane_in_mode}",
+      ("send-keys -t %s -X cancel"):format(pane),
+      ";",
+      "send-keys",
+      "-t",
+      pane,
+      "-l",
+      "--",
+      M.word(text),
+    }
+  end
+
   --- Type `text` into the pane: `-l` types it literally (no word of it is a key name) and, after
   --- `--`, none can be read as an option.
   ---
@@ -343,26 +366,31 @@ function M.new(registry, runner, own_pane, opts)
     if text:find("%z") then
       return false, "text contains a NUL byte"
     end
-    local pane = handle.pane
-    local res, err = tmux({
-      "if-shell",
-      "-F",
-      "-t",
-      pane,
-      "#{pane_in_mode}",
-      ("send-keys -t %s -X cancel"):format(pane),
-      ";",
-      "send-keys",
-      "-t",
-      pane,
-      "-l",
-      "--",
-      M.word(text),
-    })
+    local res, err = tmux(send_args(handle.pane, text))
     if not res then
       return false, err
     end
     return true, nil
+  end
+
+  --- `send` in two steps: what can be refused is refused here, the returned function delivers
+  --- without blocking and calls `on_done(ok, err)` on the main loop.
+  ---@param handle Terminal.Handle
+  ---@param text string
+  ---@return (fun(on_done: fun(ok: boolean, err: string|nil)))|nil
+  ---@return string|nil err
+  function backend.prepare_send(handle, text)
+    if text:find("%z") then
+      return nil, "text contains a NUL byte"
+    end
+    local args = send_args(handle.pane, text)
+    return function(on_done)
+      local exec = require("terminal.core.exec")
+      local timeout = exec.configured("multiplexer.timeout_ms", exec.DEFAULT_TIMEOUT_MS)
+      tmux_async(args, function(res, err)
+        on_done(res ~= nil, err)
+      end, { timeout = timeout })
+    end
   end
 
   --- Whether the pane exists and whether it has the user's focus, from ONE `list-panes`.

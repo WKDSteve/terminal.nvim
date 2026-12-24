@@ -373,6 +373,7 @@
 ---@field available fun(env: table<string, string|nil>): boolean, string|nil
 ---@field spawn fun(spec: Terminal.SpawnSpec): Terminal.Handle|nil, string|nil
 ---@field send fun(handle: Terminal.Handle, text: string): boolean, string|nil
+---@field prepare_send? fun(handle: Terminal.Handle, text: string): (fun(on_done: fun(ok: boolean, err: string|nil)))|nil, string|nil `send` without blocking (multiplexer backends): refuses at once, else returns the delivery
 ---@field focus fun(handle: Terminal.Handle): boolean, string|nil
 ---@field list fun(): Terminal.Handle[]
 ---@field close fun(handle: Terminal.Handle, opts?: Terminal.CloseOpts): boolean, string|nil
