@@ -104,21 +104,21 @@ local function whole(v)
 end
 
 --- The border styles `nvim_open_win` and 'winborder' know by name (`:h nvim_open_win()`: the string
---- form takes the values of 'winborder'). `bold` is new in Neovim 0.12 (`:h news`, "'winborder'
---- "bold" style"); before that `nvim_open_win` refuses it, so the name is accepted only where it
---- opens a window.
----@param has fun(feature: string): integer `vim.fn.has` (the spec feeds its own)
+--- form takes the values of 'winborder'). `bold` stands in `:h news` of 0.12, but 0.11.6 knows it as
+--- well, so Neovim is asked and not its version: the name is accepted only where it opens a window.
+---@param known? string[] the values Neovim completes for 'winborder' (the spec feeds its own)
 ---@return string[]
-function M.border_names(has)
+function M.border_names(known)
+  known = known or vim.fn.getcompletion("set winborder=", "cmdline")
   local names = { "none", "single", "double", "rounded", "solid", "shadow" }
-  if has("nvim-0.12") == 1 then
+  if vim.list_contains(known, "bold") then
     names[#names + 1] = "bold"
   end
   return names
 end
 
 ---@internal
-local BORDER_NAMES = M.border_names(vim.fn.has)
+local BORDER_NAMES = M.border_names()
 
 ---@internal
 --- The character of one border piece: empty (no border on that side) or one display cell. A
