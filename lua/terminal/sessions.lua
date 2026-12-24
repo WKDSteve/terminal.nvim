@@ -89,6 +89,14 @@ function M.anchor(data)
   }
 end
 
+---@internal
+--- A directory in slashes. A `$NAME` in it is a name on disk, not a variable.
+---@param path string
+---@return string
+local function slashes(path)
+  return vim.fs.normalize(path, { expand_env = false })
+end
+
 --- `cwd` as a sidecar stores it: below `anchor.root` relative to it (`{{SESSION_ROOT}}/...`),
 --- otherwise as it is.
 ---@param cwd string
@@ -99,8 +107,8 @@ function M.portable_cwd(cwd, anchor)
     return cwd
   end
   return require("lib.nvim.fs.portable").make(
-    vim.fs.normalize(cwd),
-    { { path = vim.fs.normalize(anchor.root), placeholder = M.PLACEHOLDER } }
+    slashes(cwd),
+    { { path = slashes(anchor.root), placeholder = M.PLACEHOLDER } }
   )
 end
 
@@ -118,7 +126,7 @@ function M.resolve_cwd(cwd, anchor)
   local root = (anchor and anchor.root) or vim.fn.getcwd()
   return require("lib.nvim.fs.portable").resolve(
     cwd,
-    { { path = vim.fs.normalize(root), placeholder = M.PLACEHOLDER } },
+    { { path = slashes(root), placeholder = M.PLACEHOLDER } },
     { remap = remap }
   )
 end
