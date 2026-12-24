@@ -691,6 +691,26 @@ describe("terminal.repos adopt (User ReposcopeCloned)", function()
     )
   end)
 
+  it("a clone named in another spelling than its terminal's root is one row", function()
+    local base = vim.fn.tempname()
+    vim.fn.mkdir(base .. "/clone", "p")
+    local root = require("lib.nvim.fs.normkey")(base .. "/clone")
+    local spelled = base .. "/./clone"
+    if vim.fn.has("win32") == 1 then
+      spelled = (root:gsub("/", "\\"))
+    elseif vim.uv.fs_symlink(base, base .. "-link") then
+      spelled = base .. "-link/clone"
+    end
+    repos.adopt(spelled)
+    local roots = repos.open_roots(function()
+      return { { root = root } }
+    end)
+    vim.fn.delete(base .. "-link")
+    vim.fn.delete(base, "rf")
+    assert.are_not.equals(root, spelled)
+    assert.same({ root }, roots)
+  end)
+
   it("the event adopts the path; a failed payload is ignored", function()
     -- the switches off, so only the event's own handler acts (config.get() without a path was always nil here)
     local switches_off = {

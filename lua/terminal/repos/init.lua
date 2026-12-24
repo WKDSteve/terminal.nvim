@@ -342,13 +342,16 @@ end
 ---@param list fun(all?: boolean): { root?: string }[] `terminal.list`
 ---@return string[]
 function M.open_roots(list)
+  local key = require("lib.nvim.fs.normkey")
   local roots = M.roots_of(list(true))
   local seen = {}
   for _, r in ipairs(roots) do
-    seen[r] = true
+    seen[key(r)] = true
   end
   for _, r in ipairs(adopted) do
-    if not seen[r] then
+    -- A terminal's root is the real path; a clone is named as its plugin spells it (a symlink in the
+    -- way, backslashes): one repository, one row.
+    if not seen[key(r)] then
       roots[#roots + 1] = r
     end
   end
