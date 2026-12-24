@@ -36,15 +36,42 @@ local function git_root(path)
   return nil
 end
 
+---@internal
+--- Set while `at` runs: the directory that stands for the working directory, with no buffer beside it.
+---@type string|nil
+local pinned = nil
+
+--- Run `fn` with the project of `dir` as the current one, whatever buffer has the cursor. For work
+--- that is about the working directory and only happens to run while some file is shown. Without a
+--- repository above `dir` nothing changes: then the buffer is the only hint at a project there is.
+---@generic T
+---@param dir string
+---@param fn fun(): T, any
+---@return T
+---@return any
+function M.at(dir, fn)
+  if not git_root(dir) then
+    return fn()
+  end
+  local before = pinned
+  pinned = dir
+  local ok, a, b = pcall(fn)
+  pinned = before
+  if not ok then
+    error(a, 0)
+  end
+  return a, b
+end
+
 --- The deps backed by the running editor.
 ---@return Terminal.ContextDeps
 function M.from_editor()
   return {
     cwd = function()
-      return vim.fn.getcwd()
+      return pinned or vim.fn.getcwd()
     end,
     bufname = function()
-      return vim.api.nvim_buf_get_name(0)
+      return pinned and "" or vim.api.nvim_buf_get_name(0)
     end,
     root = function(path)
       local start = path ~= "" and path or vim.fn.getcwd()

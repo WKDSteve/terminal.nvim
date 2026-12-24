@@ -853,6 +853,58 @@ describe("terminal.sessions (the User events, on the real facade)", function()
     end
   )
 
+  describe("with a file of another project under the cursor", function()
+    local saved_cwd, home, other
+
+    before_each(function()
+      home, other = dir .. "/home", dir .. "/other"
+      vim.fn.mkdir(home .. "/.git", "p")
+      vim.fn.mkdir(other .. "/.git", "p")
+      saved_cwd = vim.fn.getcwd()
+      vim.cmd("cd " .. vim.fn.fnameescape(home))
+    end)
+
+    after_each(function()
+      vim.cmd("cd " .. vim.fn.fnameescape(saved_cwd))
+      terminal.teardown()
+      vim.cmd("silent! only!")
+      vim.cmd("enew!")
+    end)
+
+    local function show_other_file()
+      vim.cmd("new")
+      vim.api.nvim_buf_set_name(0, other .. "/notes.txt")
+      vim.bo.modified = false
+    end
+
+    it("a save writes the terminals of the session's own project", function()
+      boot()
+      local session = dir .. "/work.vim"
+      assert.truthy(terminal.open({ name = "alpha", layout = "split" }))
+      fire("SessionsSavePost", session)
+      show_other_file()
+      fire("SessionsSavePost", session)
+      local defs = require("terminal.sessions").read(session)
+      assert.equals(1, #defs)
+      assert.equals("alpha", defs[1].name)
+    end)
+
+    it("a load brings them back into it", function()
+      boot()
+      local session = dir .. "/work.vim"
+      local first = assert(terminal.open({ name = "alpha", layout = "split" }))
+      local root = first.root
+      fire("SessionsSavePost", session)
+      jobs.settle()
+      terminal.teardown()
+      show_other_file()
+      fire("SessionsLoadPost", session)
+      local back = terminal.list(true)
+      assert.equals(1, #back)
+      assert.equals(root, back[1].root)
+    end)
+  end)
+
   it("SessionsRenamePost moves the sidecar, SessionsDeletePost removes it", function()
     boot()
     local sessions = require("terminal.sessions")
