@@ -14,12 +14,19 @@ return {
   steps = {
     {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
-      -- A real second Neovim server plays the outer Neovim that $NVIM names.
+      -- A real second Neovim server plays the outer Neovim that $NVIM names. Its socket lies in the temp folder of
+      -- this editor and goes with it; the name is relative (this editor's folder is that one), a unix socket path ends
+      -- at ~104 bytes. It ends by itself when this editor is gone, however that ended.
       _G.outer_address = vim.fn.has("win32") == 1
           and ("\\\\.\\pipe\\terminal-sheet-outer-" .. vim.uv.os_getpid())
-        -- short on purpose: a unix socket path ends at ~104 bytes, and the temp dir of a CI snapshot is longer
-        or ("/tmp/terminal-sheet-outer-" .. vim.uv.os_getpid() .. ".sock")
-      _G.outer = vim.fn.jobstart({ vim.v.progpath, "--headless", "-u", "NONE", "-i", "NONE", "--listen", _G.outer_address })]],
+        or "./outer.sock"
+      local watch = ([=[lua local up = %d
+        vim.uv.new_timer():start(1000, 1000, function()
+          if vim.uv.os_getppid() ~= up or vim.uv.kill(up, 0) ~= 0 then vim.schedule(function() vim.cmd("qa!") end) end
+        end)]=]):format(vim.uv.os_getpid())
+      _G.outer = vim.fn.jobstart({
+        vim.v.progpath, "--headless", "-u", "NONE", "-i", "NONE", "--listen", _G.outer_address, "--cmd", watch,
+      }, { cwd = _G.DIR })]],
     },
     {
       expect = [[_G.outer > 0]],
