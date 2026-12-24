@@ -93,6 +93,18 @@ describe("terminal.sessions (definitions and a fake facade)", function()
     assert.same({}, sessions.validate({ terminals = "nonsense" }))
   end)
 
+  it("an entry with a NUL byte is dropped, the others come back", function()
+    local defs = sessions.validate(vim.json.decode([[{ "terminals": [
+      { "name": "bad\u0000dir", "layout": "split" },
+      { "name": "b", "layout": "split", "cwd": "/w\u0000/x" },
+      { "name": "c", "layout": "split", "cwd": null },
+      null
+    ] }]]))
+    assert.equals(1, #defs)
+    assert.equals("c", defs[1].name)
+    assert.equals(1, sessions.restore(fake({}), defs, true).opened)
+  end)
+
   it("snapshot takes live native terminals only", function()
     local api = fake({
       { name = "a", backend = "native", layout = "float", cwd = "/p" },
