@@ -33,6 +33,26 @@ require("terminal").setup({
     winblend = 0,           -- 0 opaque .. 100 transparent
     zindex = 50,
   },
+  -- The bar with the name and the numbers of the project's terminals (see "The bar" in commands.md).
+  -- With it `float.title_pos` has no say; `float.title = false` leaves the name out.
+  tabs = {
+    enable = true,
+    float = true,           -- in the frame of a float
+    winbar = true,          -- in the winbar of a split, vsplit and tab (a winbar the window has stays)
+    show_name = true,
+    show_hints = true,      -- "+"; false also shows no number while there is only one terminal
+    symbols = {             -- at most 4 cells each
+      active_left = "[",
+      active_right = "]",
+      output = "*",         -- printed something since you left it
+      exited = "x",         -- its job has ended
+      pane = "^",           -- a pane of tmux or WezTerm
+      new = "+",
+      left = "‹",           -- there are more on this side
+      right = "›",
+      ellipsis = "…",
+    },
+  },
   split = {
     size = 0.3,             -- fraction of the editor or absolute cells
   },

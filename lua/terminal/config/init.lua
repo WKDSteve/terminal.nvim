@@ -277,6 +277,14 @@ DOMAINS["float.border"] = {
     .. ") or a list of 1, 2, 4 or 8 pieces, each a one-cell character or { char, hl_group }"
     .. " (a corner set wherever both of its edges are)",
 }
+for key in pairs(DEFAULTS.tabs.symbols) do
+  DOMAINS["tabs.symbols." .. key] = {
+    ok = function(v)
+      return not v:find("%c") and vim.api.nvim_strwidth(v) <= 4
+    end,
+    want = "at most 4 cells wide and without control characters",
+  }
+end
 DOMAINS["tree"] = {
   ok = function(v)
     if type(v) == "boolean" then

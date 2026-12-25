@@ -214,6 +214,22 @@ local function register_in_terminals(cfg_keymaps, bufnr)
   )
 end
 
+--- The key an action has now, the first when it has several: for the texts that name it. nil when it is
+--- switched off. For `goto` it is the pattern.
+---@param action string
+---@return string|nil
+function M.key_of(action)
+  local keymaps = require("terminal.config").get("keymaps")
+  if type(keymaps) ~= "table" or keymaps.preset == false then
+    return nil
+  end
+  local key = keymaps[action]
+  if type(key) == "table" then
+    key = key[1]
+  end
+  return type(key) == "string" and key ~= "" and key or nil
+end
+
 --- Set the keys between terminals in the buffer of a terminal.
 ---@param bufnr integer
 ---@return nil

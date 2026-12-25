@@ -26,6 +26,26 @@ local DEFAULTS = {
     size = 0.3,
   },
 
+  -- The bar with the name and the numbers of the project's terminals: "main ──── 1  [2]  3*  4x  +".
+  tabs = {
+    enable = true,
+    float = true, -- in the frame of a float (its winbar when the frame has no top line)
+    winbar = true, -- in the winbar of a split, vsplit and tab; a winbar the window has already stays
+    show_name = true,
+    show_hints = true, -- what else can be done; also what is shown while there is only one terminal
+    symbols = {
+      active_left = "[",
+      active_right = "]",
+      output = "*", -- printed something since you left it
+      exited = "x", -- its job has ended
+      pane = "^", -- a pane of tmux or WezTerm
+      new = "+",
+      left = "‹", -- there are more on this side
+      right = "›",
+      ellipsis = "…",
+    },
+  },
+
   cwd = "project",
   shell = "",
   env = {},

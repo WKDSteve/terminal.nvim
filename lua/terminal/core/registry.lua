@@ -15,6 +15,7 @@ local M = {}
 ---@field private order string[]
 ---@field private default_name string The name that has number 1 in every project
 ---@field private clock integer Counts the uses, see `touch`
+---@field on_change? fun() Called when a terminal came or went or the numbers changed
 local Registry = {}
 Registry.__index = Registry
 
@@ -85,6 +86,15 @@ function Registry:add(handle)
   handle.number =
     self:number_for(handle.root, handle.name, handle.number or (before and before.number))
   self.items[handle.id] = handle
+  self:changed()
+end
+
+---@internal
+---@return nil
+function Registry:changed()
+  if self.on_change then
+    self.on_change()
+  end
 end
 
 --- Set the name that has number 1. A terminal that held the 1 under the earlier name gets a free
@@ -107,6 +117,7 @@ function Registry:set_default(name)
   for _, h in ipairs(former) do
     h.number = self:number_for(h.root, h.name, nil)
   end
+  self:changed()
 end
 
 --- Note that `handle` was used (has the focus) just now.
@@ -214,6 +225,7 @@ function Registry:remove(id)
       break
     end
   end
+  self:changed()
   return h
 end
 

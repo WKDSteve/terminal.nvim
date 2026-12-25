@@ -47,7 +47,12 @@ your shell so a file name with a space or a `$(...)` stays data.
 Every terminal has a number in its project: `main` is 1, the others count from 2. **Changed:**
 `1<A-h>` is `main` now; earlier versions opened a separate terminal called "1" beside it. `<A-h>`
 without a number hides the terminal you are in, and elsewhere brings back the one you used last
-([numbers](docs/commands.md#numbers)).
+([numbers](docs/commands.md#numbers)). The frame of the window (a split: its winbar) shows them all, with
+`*` for new output and `x` for one that has ended:
+
+```
+╭─ api ────────────────────────── 1  [2]  3*  4x  + ─╮
+```
 
 The terminal layer is a **backend** behind one API: `native` (Neovim's own `:terminal`, the
 default), `tmux` and `wezterm` (terminals as panes of the multiplexer Neovim runs in).

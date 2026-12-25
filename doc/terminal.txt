@@ -184,6 +184,11 @@ nothing with `preset = false`.
 
 See docs/configuration.md for every option and its default.
 
+`tabs` is the bar in the frame of a float and in the winbar of any other
+terminal window: "main ---- 1  [2]  3*  4x  +". `*` is new output since you
+left the terminal, `x` a job that has ended, `^` a multiplexer pane. A winbar
+the window has already stays.
+
                                                            *terminal-sessions*
 With sessions.nvim a session saves the definitions of the project's native
 terminals (name, layout, directory, and the command of a `run` with `direct`
