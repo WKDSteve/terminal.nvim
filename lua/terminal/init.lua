@@ -793,6 +793,28 @@ function M.new(opts)
   return open_impl(opts, nil, at)
 end
 
+--- Show the terminals of this project with their state in a small window, where a digit goes to one, `x`
+--- closes one and `+` starts one. Called while it is open it closes it.
+---@return boolean ok
+---@return string|nil err
+function M.overview()
+  backend()
+  local root = project_root()
+  local ok, err = require("terminal.overview").toggle({
+    root = root,
+    api = M,
+    terminals = function()
+      return vim.tbl_filter(function(h)
+        return not h.disposed
+      end, state.registry:by_number(root))
+    end,
+  })
+  if not ok then
+    fail(err)
+  end
+  return ok, err
+end
+
 ---@internal
 --- Close the terminal `at` names. Its window goes to the terminal that was used before it. Answers, does
 --- not report.

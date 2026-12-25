@@ -57,6 +57,7 @@
 ---@field next string|string[]|false
 ---@field prev string|string[]|false
 ---@field goto string|string[]|false A pattern with `%d` for the digit 1 to 9
+---@field overview string|string[]|false
 
 ---@class Terminal.CheatsheetConfig
 ---@field shell string Force a sheet by shell name; `""` detects it.
@@ -98,6 +99,7 @@
 ---@field exited string
 ---@field pane string
 ---@field new string
+---@field overview string
 ---@field left string
 ---@field right string
 ---@field ellipsis string
@@ -206,6 +208,7 @@
 ---@field next? string|string[]|false
 ---@field prev? string|string[]|false
 ---@field goto? string|string[]|false A pattern with `%d` for the digit 1 to 9
+---@field overview? string|string[]|false
 
 ---@class Terminal.CheatsheetOptions
 ---@field shell? string Force a sheet by shell name; `""` detects it.

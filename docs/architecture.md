@@ -2,10 +2,11 @@
 
 ```
 lua/terminal/
-  init.lua            facade: setup, open, new, switch, next, prev, toggle, hide, close, list, send, run, navigate, status
+  init.lua            facade: setup, open, new, switch, next, prev, overview, toggle, hide, close, list, send, run, navigate, status
   pin.lua             pin: restart a native terminal as a multiplexer pane (gets the facade's `host`)
   adopt.lua           adopt: a pane's screen in a read-only buffer (gets the facade's `host`)
   bar.lua             the bar in the frame or winbar of a terminal window, and who printed something while hidden
+  overview.lua        the window with the project's terminals and the keys between them
   output.lua          output: what a native terminal printed, opened in casedesk.nvim's reading copy (`:Log view`)
   sessions.lua        terminals follow a sessions.nvim session (User events SessionsSavePost / SessionsLoadPost)
   notify.lua          the one notifier, prefix "[terminal]"

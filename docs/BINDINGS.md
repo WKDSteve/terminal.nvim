@@ -35,11 +35,19 @@ buffer gets them, a terminal of another plugin neither. See
 | `new` | `<A-+>` | Start a terminal with the next free number, in this window. |
 | `next` / `prev` | `<A-n>` / `<A-p>` | Go to the terminal with the next / previous number, round the ends. |
 | `goto` | `<A-%d>` | One key each for terminal 1 to 9; `%d` stands for the digit (a pattern without it is refused). In Lua the name needs brackets: `["goto"] = false`. |
+| `overview` | `<A-?>` | Show the terminals of the project and these keys ([The overview](commands.md#the-overview)). |
+
+A key that one of the actions in the first table has stays with that one: who set
+`cheatsheet = "<A-?>"` keeps the cheatsheet there. The overview (`:Terminal overview`) then says which
+action has no key.
+
+The overview has its own keys, in its window only: `1` to `9`, `<CR>`, `+`, `x`, `q`, `<Esc>`, and the
+keys of `toggle`, `new`, `next`, `prev` and `overview`.
 
 ## Commands
 
 One command, created unless `commands = false`; see [commands.md](commands.md): bare `:Terminal`
-toggles the terminal in use, and `:Terminal` with `toggle open new next prev hide close pin adopt output list cheat send run`
+toggles the terminal in use, and `:Terminal` with `toggle open new next prev overview hide close pin adopt output list cheat send run`
 does the rest.
 
 `<Tab>` completes the terminal name from the terminals that are open in this project (read when

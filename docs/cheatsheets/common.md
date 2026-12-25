@@ -12,6 +12,7 @@ What holds in (almost) every shell. `<CR>` on a line types its command into the 
 | `<A-h>` | show / hide the terminal; `3<A-h>` is terminal 3 (1 is `main`) |
 | `<A-+>` | a new terminal in the same window |
 | `<A-n>` `<A-p>` `<A-3>` | the next / previous terminal, terminal 3 |
+| `<A-?>` | the project's terminals and what they do |
 | `:Terminal list` | pick a terminal: open, close (`<C-x>`), send a line (`<C-s>`) |
 | `:Terminal run make test` | type a line into the run terminal and press Enter |
 | `:Terminal send line` | type the current line (add `--exec` to press Enter) |

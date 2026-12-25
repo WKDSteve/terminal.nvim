@@ -19,6 +19,7 @@ more. How to use the command is in [commands.md](commands.md).
 | **Terminal in use** | The one the cursor is in, else the one of this project that had the cursor last. `<A-h>` is about it. | [commands.md](commands.md#numbers) |
 | **Switch** | Another terminal of the project takes the place of the one in this window; the window stays. | [commands.md](commands.md#switching-in-one-window) |
 | **Bar** | The line in a terminal's frame or winbar: its name and the numbers of the project's terminals, `*` for new output, `x` for ended. | [commands.md](commands.md#the-bar) |
+| **Overview** | `<A-?>`: the project's terminals with number, state and command; a digit goes to one. | [commands.md](commands.md#the-overview) |
 | **Layout** | Where a terminal is shown: `float`, `split`, `vsplit` or `tab`. | [configuration.md](configuration.md) |
 | **Hide / close** | `hide` closes the window and keeps the job; `close` stops the job and removes the terminal. | [commands.md](commands.md) |
 | **Send** | Types a line, selection or file into a terminal. Nothing runs without `--exec`, which adds Enter. | [commands.md](commands.md#typing-versus-executing) |

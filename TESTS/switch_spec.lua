@@ -640,7 +640,7 @@ describe("several terminals in one window", function()
     it("are set in the terminals of this plugin and nowhere else", function()
       local h = terminal.open({ layout = "split" })
       for _, mode in ipairs({ "n", "t" }) do
-        assert.equals("+,1,2,3,4,5,6,7,8,9,n,p", alt_keys(h.bufnr, mode))
+        assert.equals("+,1,2,3,4,5,6,7,8,9,?,n,p", alt_keys(h.bufnr, mode))
         for _, lhs in ipairs({ "<M-+>", "<M-n>", "<M-p>", "<M-1>" }) do
           for _, map in ipairs(api.nvim_get_keymap(mode)) do
             assert.not_equals(lhs, map.lhs)
@@ -678,11 +678,11 @@ describe("several terminals in one window", function()
         local h = terminal.open({ layout = "split" })
         setup({ keymaps = { new = "<A-c>", next = false, ["goto"] = { "<A-%d>", "<F%d>" } } })
         assert.equals(
-          "1,2,3,4,5,6,7,8,9,<F1>,<F2>,<F3>,<F4>,<F5>,<F6>,<F7>,<F8>,<F9>,c,p",
+          "1,2,3,4,5,6,7,8,9,<F1>,<F2>,<F3>,<F4>,<F5>,<F6>,<F7>,<F8>,<F9>,?,c,p",
           alt_keys(h.bufnr, "n")
         )
         setup({ keymaps = { ["goto"] = false } })
-        assert.equals("+,n,p", alt_keys(h.bufnr, "n"))
+        assert.equals("+,?,n,p", alt_keys(h.bufnr, "n"))
         vim.keymap.set("n", "<A-9>", "x", { buffer = h.bufnr, desc = "my own" })
         setup({ keymaps = { preset = false } })
         assert.equals("", alt_keys(h.bufnr, "n"))
@@ -702,7 +702,7 @@ describe("several terminals in one window", function()
       assert.is_true(said("keymaps.goto must be a pattern"))
       assert.truthy(table.concat(notices, "\n"):find("nexxt", 1, true))
       local h = terminal.open({ layout = "split" })
-      assert.equals("+,n,p", alt_keys(h.bufnr, "t"))
+      assert.equals("+,?,n,p", alt_keys(h.bufnr, "t"))
     end)
   end)
 end)

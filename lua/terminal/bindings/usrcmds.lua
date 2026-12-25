@@ -7,6 +7,7 @@
 ---                                      show / focus (create when missing); `3` is terminal number 3
 ---   :Terminal new [--layout=] [--dir=]   start one with the next free number
 ---   :Terminal next|prev                go to the terminal with the next / previous number
+---   :Terminal overview                 the project's terminals and the keys between them
 ---   :Terminal hide|close [name]
 ---   :Terminal pin [name] [--backend=] [--layout=]
 ---                                      restart a native terminal as a tmux / WezTerm pane
@@ -533,6 +534,13 @@ function M.setup()
         desc = "Go to the terminal with the previous number",
         run = function()
           terminal.prev()
+        end,
+      },
+      {
+        path = { "overview" },
+        desc = "Show the project's terminals: a digit goes to one, x closes, + starts one",
+        run = function()
+          terminal.overview()
         end,
       },
       {

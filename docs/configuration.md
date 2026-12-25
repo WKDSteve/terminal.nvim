@@ -40,7 +40,7 @@ require("terminal").setup({
     float = true,           -- in the frame of a float
     winbar = true,          -- in the winbar of a split, vsplit and tab (a winbar the window has stays)
     show_name = true,
-    show_hints = true,      -- "+"; false also shows no number while there is only one terminal
+    show_hints = true,      -- "+ ?"; false also shows no number while there is only one terminal
     symbols = {             -- at most 4 cells each
       active_left = "[",
       active_right = "]",
@@ -48,6 +48,7 @@ require("terminal").setup({
       exited = "x",         -- its job has ended
       pane = "^",           -- a pane of tmux or WezTerm
       new = "+",
+      overview = "?",
       left = "‹",           -- there are more on this side
       right = "›",
       ellipsis = "…",
@@ -160,6 +161,8 @@ require("terminal").setup({
     next = "<A-n>",                        -- the terminal with the next number
     prev = "<A-p>",
     ["goto"] = "<A-%d>",                   -- one key each for terminal 1 to 9: %d is the digit
+    overview = "<A-?>",                    -- the terminals of the project; a key that is on an action above
+                                           -- (cheatsheet = "<A-?>") stays there, the overview says so
   },
 
   -- Moving between windows past Neovim's edge (see navigation.md).
