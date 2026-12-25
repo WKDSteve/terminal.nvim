@@ -55,6 +55,10 @@ without a number hides the terminal you are in, and elsewhere brings back the on
 ╭─ api ──────────────────────── 1  [2]  3*  4x  + ? ─╮
 ```
 
+When a shell ends, the terminal used before it takes its window. One exception: if the option `shell` is a
+list and its program, as a full path, equals Neovim's 'shell' option, Neovim closes the terminal itself
+after a clean `exit` and no other one appears; give `shell` as a string to avoid that.
+
 The terminal layer is a **backend** behind one API: `native` (Neovim's own `:terminal`, the
 default), `tmux` and `wezterm` (terminals as panes of the multiplexer Neovim runs in).
 `:Terminal pin` restarts a native terminal as such a pane so it outlives Neovim, and

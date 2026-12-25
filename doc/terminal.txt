@@ -188,6 +188,11 @@ nothing with `preset = false`.
 
 See docs/configuration.md for every option and its default.
 
+`shell` is a string or an argv list ("": the 'shell' option). If it is a list
+and its program, as a full path, equals the 'shell' option, Neovim closes the
+terminal itself after a clean `exit`, so no other terminal takes its window;
+a string avoids that.
+
 `tabs` is the bar in the frame of a float and in the winbar of any other
 terminal window: "main ---- 1  [2]  3*  4x  + ?". `*` is new output since you
 left the terminal, `x` a job that has ended, `^` a multiplexer pane. A winbar

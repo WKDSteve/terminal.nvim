@@ -61,7 +61,10 @@ require("terminal").setup({
   -- Where a new terminal starts: "project" (git root of the buffer, else the cwd),
   -- "buffer" (directory of the buffer), "cwd".
   cwd = "project",
-  shell = "",               -- "" = the 'shell' option; or a string / argv list
+  -- "" = the 'shell' option; or a string / argv list. If it is a list and its program, as a full path,
+  -- equals the 'shell' option, Neovim closes the terminal itself after a clean `exit`, so no other
+  -- terminal takes its window; a string avoids that.
+  shell = "",
   env = {},                 -- extra environment variables, e.g. { FOO = "1" }
 
   -- Native terminals get $NVIM_ASK, the path of lib.nvim's `bin/nvim-ask`: a git hook or
