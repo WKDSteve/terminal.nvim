@@ -39,6 +39,7 @@ your shell so a file name with a space or a `$(...)` stays data.
 
 ```
 <A-h>         toggle the terminal       3<A-h>  toggle terminal 3 (1 is main)
+<A-+>         a new one in this window  <A-n> <A-p> <A-1>..<A-9>  switch (inside a terminal)
 :Terminal run --direct make test       run a command as the job; the window stays after it ends
 :Terminal send selection --exec        type the selection into the terminal and press Enter
 ```

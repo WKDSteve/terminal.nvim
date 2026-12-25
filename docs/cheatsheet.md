@@ -7,7 +7,7 @@
 :Terminal cheat powershell   " force a sheet
 ```
 
-From Lua: `require("terminal").cheatsheet({ shell = "bash" })`. A key is off by default; give the action one to have it in terminal and normal mode: `keymaps = { cheatsheet = "<A-?>" }`. Called while the window is open (the key works inside it too), the command closes it instead of opening a second one.
+From Lua: `require("terminal").cheatsheet({ shell = "bash" })`. A key is off by default; give the action one to have it in terminal and normal mode: `keymaps = { cheatsheet = "<A-c>" }`. Called while the window is open (the key works inside it too), the command closes it instead of opening a second one.
 
 ## Keys in the window
 

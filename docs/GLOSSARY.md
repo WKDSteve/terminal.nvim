@@ -17,6 +17,7 @@ more. How to use the command is in [commands.md](commands.md).
 | **Default terminal, run terminal** | `main` is the first terminal of a project and what a call without a name means (`default_name`); `run` is where `:Terminal run` types (`run.name`). | [commands.md](commands.md) |
 | **Number** | Every terminal has one in its project: `main` is 1, the others get the smallest free number from 2 up and keep it until they are closed. `3<A-h>` is the terminal with number 3, whatever its name. | [commands.md](commands.md#numbers) |
 | **Terminal in use** | The one the cursor is in, else the one of this project that had the cursor last. `<A-h>` is about it. | [commands.md](commands.md#numbers) |
+| **Switch** | Another terminal of the project takes the place of the one in this window; the window stays. | [commands.md](commands.md#switching-in-one-window) |
 | **Layout** | Where a terminal is shown: `float`, `split`, `vsplit` or `tab`. | [configuration.md](configuration.md) |
 | **Hide / close** | `hide` closes the window and keeps the job; `close` stops the job and removes the terminal. | [commands.md](commands.md) |
 | **Send** | Types a line, selection or file into a terminal. Nothing runs without `--exec`, which adds Enter. | [commands.md](commands.md#typing-versus-executing) |

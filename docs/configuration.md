@@ -133,7 +133,13 @@ require("terminal").setup({
     nav_down = false,
     nav_up = false,
     nav_right = false,
-    cheatsheet = false,                    -- terminal and normal mode: open the cheatsheet; e.g. "<A-?>"
+    cheatsheet = false,                    -- terminal and normal mode: open the cheatsheet; e.g. "<A-c>"
+
+    -- Between the terminals of a project: only in the terminals of this plugin, terminal and normal mode.
+    new = "<A-+>",                         -- a new terminal in this window
+    next = "<A-n>",                        -- the terminal with the next number
+    prev = "<A-p>",
+    ["goto"] = "<A-%d>",                   -- one key each for terminal 1 to 9: %d is the digit
   },
 
   -- Moving between windows past Neovim's edge (see navigation.md).

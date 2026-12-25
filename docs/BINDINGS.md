@@ -1,7 +1,8 @@
 # Bindings
 
 Everything the plugin binds: keymaps, the `:Terminal` command, and the autocommands. Nothing
-else is defined (no other commands, no `<Plug>` mappings, no buffer-local maps).
+else is defined (no other commands, no `<Plug>` mappings). Buffer-local maps exist in the terminals of
+this plugin only.
 
 ## Keymaps
 
@@ -21,12 +22,24 @@ set on the same key afterwards stays), then binds again.
 | `window_up` | `<C-k>` | terminal | Window up (hands off at the edge). |
 | `window_right` | off | terminal | Window right. Off by default so `<C-l>` stays the shell's clear-screen. |
 | `nav_left` `nav_down` `nav_up` `nav_right` | off | normal | The same navigation from normal mode, with a count (`3<C-h>`). Off by default: bind them to the keys you use, e.g. `nav_left = "<C-h>"`. |
-| `cheatsheet` | off | normal, terminal | Open the cheatsheet of the shell this terminal runs ([cheatsheet.md](cheatsheet.md)). Off by default: bind it, e.g. `cheatsheet = "<A-?>"`. |
+| `cheatsheet` | off | normal, terminal | Open the cheatsheet of the shell this terminal runs ([cheatsheet.md](cheatsheet.md)). Off by default: bind it, e.g. `cheatsheet = "<A-c>"`. |
+
+### In the terminals of this plugin
+
+Set in the buffer of each native terminal this plugin starts, in terminal and normal mode; no other
+buffer gets them, a terminal of another plugin neither. See
+[Switching in one window](commands.md#switching-in-one-window).
+
+| Action | Default | Does |
+|---|---|---|
+| `new` | `<A-+>` | Start a terminal with the next free number, in this window. |
+| `next` / `prev` | `<A-n>` / `<A-p>` | Go to the terminal with the next / previous number, round the ends. |
+| `goto` | `<A-%d>` | One key each for terminal 1 to 9; `%d` stands for the digit (a pattern without it is refused). In Lua the name needs brackets: `["goto"] = false`. |
 
 ## Commands
 
 One command, created unless `commands = false`; see [commands.md](commands.md): bare `:Terminal`
-toggles the terminal in use, and `:Terminal` with `toggle open hide close pin adopt output list cheat send run`
+toggles the terminal in use, and `:Terminal` with `toggle open new next prev hide close pin adopt output list cheat send run`
 does the rest.
 
 `<Tab>` completes the terminal name from the terminals that are open in this project (read when

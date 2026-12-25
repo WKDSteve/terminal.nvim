@@ -71,6 +71,7 @@ local function build_spec(name, cwd, root, extra)
     cmd = config.shell_command(),
     env = next(env) ~= nil and env or nil,
     number = extra.number,
+    window = extra.window,
     layout = extra.layout or config.get("layout"),
     float = config.get("float"),
     split = config.get("split"),
@@ -348,6 +349,22 @@ local function terminal_here()
 end
 
 ---@internal
+--- The window a call switches in: with the cursor in a terminal another one of its project takes that
+--- one's place. nil: it gets a window of its own, because the cursor is elsewhere, the caller names a
+--- layout or does not want the focus, or the terminal belongs to another project.
+---@param root string
+---@param layout Terminal.Layout|nil
+---@param focus boolean
+---@return integer|nil win
+local function switch_window(root, layout, focus)
+  local here = terminal_here()
+  if here and here.root == root and focus and not layout then
+    return vim.api.nvim_get_current_win()
+  end
+  return nil
+end
+
+---@internal
 --- What a restarted terminal takes over from the one it replaces.
 ---@param spec Terminal.SpawnSpec
 ---@param old Terminal.Handle|nil
@@ -438,6 +455,8 @@ local function open_impl(target, known, at)
     start_insert = false
   end
 
+  local window = switch_window(root, layout, focus)
+
   local handle, where
   if known then
     handle, where = known.handle, known.where
@@ -467,8 +486,12 @@ local function open_impl(target, known, at)
       end
       return handle, focus_err
     end
-    local spec =
-      build_spec(name, cwd, root, { layout = layout, start_insert = start_insert, focus = focus })
+    local spec = build_spec(name, cwd, root, {
+      layout = layout,
+      start_insert = start_insert,
+      focus = focus,
+      window = window,
+    })
     -- A `run` with `direct` shows again with the title and float it was started with.
     local rerun = handle.rerun or {}
     with_window(spec, rerun.title, rerun.float)
@@ -480,6 +503,9 @@ local function open_impl(target, known, at)
   else
     local stale = state.registry:find(root, name)
     if stale then
+      if stale == terminal_here() then
+        window = nil -- (its own window, which closes with it)
+      end
       local closed, cerr = backend_of(stale).close(stale)
       if not closed then
         -- Still registered (its window will not close): a new terminal under the same id would
@@ -497,6 +523,7 @@ local function open_impl(target, known, at)
       start_insert = start_insert,
       focus = focus,
       number = at.number,
+      window = window,
     })
     take_over(spec, gone or stale)
     local err
@@ -557,6 +584,45 @@ function M.hide(target)
     return false, ("no terminal '%s' in this project"):format(at.name)
   end
   return hide_handle(handle)
+end
+
+---@internal
+--- Give the focus to a terminal that is on the screen.
+---@param handle Terminal.Handle
+---@return boolean ok
+---@return string|nil err # Reported to the user already
+local function focus_impl(handle)
+  local ok, err = backend_of(handle).focus(handle)
+  if not ok then
+    local msg = ("terminal '%s': %s"):format(handle.name, err or "cannot focus")
+    fail(msg)
+    return false, msg
+  end
+  state.registry:touch(handle)
+  -- Insert mode belongs to a Neovim window; a multiplexer pane takes its own input, and
+  -- Neovim must stay in Normal mode in the pane the user just left.
+  if handle.backend == "native" and not handle.exited and config.get("start_insert") then
+    vim.cmd("startinsert")
+  end
+  return true, nil
+end
+
+---@internal
+--- Go to a terminal, also one whose job has ended: focus it where it is on the screen, else show it (in
+--- the window of the terminal the cursor is in, see `switch_window`). Never hides.
+---@param handle Terminal.Handle
+---@return boolean ok
+---@return string|nil err
+local function go_to(handle)
+  local where = probe(backend_of(handle), handle)
+  if where and where.focused then
+    return true, nil
+  elseif where == nil or where.visible then
+    return focus_impl(handle)
+  end
+  local at = { name = handle.name, cwd = handle.cwd or handle.root, root = handle.root }
+  local shown, err = open_impl(nil, { handle = handle, where = where }, at)
+  return shown ~= nil, err
 end
 
 ---@internal
@@ -622,19 +688,7 @@ function M.toggle(target)
         end
         return hidden, herr
       end
-      local ok, err = b.focus(handle)
-      if not ok then
-        local msg = ("terminal '%s': %s"):format(at.name, err or "cannot focus")
-        fail(msg)
-        return false, msg
-      end
-      state.registry:touch(handle)
-      -- Insert mode belongs to a Neovim window; a multiplexer pane takes its own input, and
-      -- Neovim must stay in Normal mode in the pane the user just left.
-      if handle.backend == "native" and not handle.exited and config.get("start_insert") then
-        vim.cmd("startinsert")
-      end
-      return true, nil
+      return focus_impl(handle)
     end
     known = { handle = handle, where = where }
   end
@@ -643,7 +697,99 @@ function M.toggle(target)
 end
 
 ---@internal
---- Close the terminal `at` names. Answers, does not report.
+--- The project a call without a target is about.
+---@return string root
+local function project_root()
+  local _, root = context.resolve(config.get("cwd"), state.deps)
+  return root
+end
+
+--- Go to the terminal with number `number` of this project, in the same window when the cursor is in a
+--- terminal. Unlike `toggle({ count = number })` it neither hides nor starts anything: a number nobody
+--- has is reported.
+---@param number integer
+---@return boolean ok
+---@return string|nil err
+function M.switch(number)
+  backend()
+  local n, err = context.number_for_count(number)
+  local handle = n and state.registry:find_number(project_root(), n)
+  if not handle then
+    err = err or ("no terminal %s in this project"):format(tostring(n or number))
+    fail(err)
+    return false, err
+  end
+  return go_to(handle)
+end
+
+---@internal
+--- Go `delta` terminals on in the order of the numbers, round the ends. A pane is left out: it is no
+--- neighbour in this window. Outside of a terminal the one in use comes back first.
+---@param delta 1|-1
+---@return boolean ok
+---@return string|nil err
+local function step(delta)
+  backend()
+  local here = terminal_here()
+  if not here then
+    local handle = in_use(project_root())
+    if handle then
+      return go_to(handle)
+    end
+    local opened, err = open_impl(nil, nil, nil)
+    return opened ~= nil, err
+  end
+  local ring = vim.tbl_filter(function(h)
+    return h.backend == "native" and not h.disposed
+  end, state.registry:by_number(here.root))
+  for i, h in ipairs(ring) do
+    if h == here then
+      return go_to(ring[(i - 1 + delta) % #ring + 1])
+    end
+  end
+  return true, nil
+end
+
+--- Go to the terminal with the next number (after the last one the first).
+---@return boolean ok
+---@return string|nil err
+function M.next()
+  return step(1)
+end
+
+--- Go to the terminal with the previous number (before the first one the last).
+---@return boolean ok
+---@return string|nil err
+function M.prev()
+  return step(-1)
+end
+
+--- Start a new terminal with the smallest free number from 2 up, without having to know one. With the
+--- cursor in a terminal it takes that one's place in the window, unless `layout` is named.
+---@param opts? Terminal.NewOpts
+---@return Terminal.Handle|nil handle
+---@return string|nil err
+function M.new(opts)
+  backend()
+  opts = opts or {}
+  local at, err = resolved(opts)
+  if not at then
+    fail(err)
+    return nil, err
+  end
+  at.number = state.registry:free_number(at.root)
+  at.name = opts.name or state.registry:name_for(at.root, at.number)
+  if find_live(at.root, at.name) then
+    err = ("there is a terminal '%s' in this project already"):format(at.name)
+    fail(err)
+    return nil, err
+  end
+  return open_impl(opts, nil, at)
+end
+
+---@internal
+--- Close the terminal `at` names. Its window goes to the terminal that was used before it. Answers, does
+--- not report.
 ---@param at Terminal.Resolved
 ---@return boolean closed
 ---@return string|nil err
@@ -652,7 +798,7 @@ local function close_impl(at)
   if not handle then
     return false, ("no terminal '%s' in this project"):format(at.name)
   end
-  local ok, err = backend_of(handle).close(handle)
+  local ok, err = backend_of(handle).close(handle, { successor = true })
   if not ok then
     return false, ("terminal '%s': %s"):format(at.name, err or "cannot close")
   end
@@ -660,6 +806,9 @@ local function close_impl(at)
 end
 
 --- Stop the terminal's job and remove it. Answers, does not report (like `hide`).
+---
+--- When it is on the screen, the terminal of the project that was used before it appears in the same
+--- window; the window closes with the last one. Closing a hidden terminal shows nothing.
 ---@param target Terminal.Target|nil
 ---@return boolean closed
 ---@return string|nil err # Why not (also when there is no such terminal)

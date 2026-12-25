@@ -130,8 +130,17 @@ local DEFAULTS = {
     nav_up = false,
     nav_right = false,
     -- Off by default: opens the cheatsheet of the shell the terminal runs (`:Terminal cheat`).
-    -- Set a key (e.g. "<A-?>") to have it in terminal and normal mode.
+    -- Set a key (e.g. "<A-c>") to have it in terminal and normal mode.
     cheatsheet = false,
+    -- Between the terminals of a project. These are set in the terminals of this plugin only (terminal and
+    -- normal mode), so a file, and fzf or lazygit in a terminal of another plugin, keep their Alt keys. In
+    -- bash and zsh Alt-N, Alt-P and Alt with a digit have a meaning of their own (history search, a
+    -- count for the next command); `false` gives a key back to the shell.
+    new = "<A-+>",
+    next = "<A-n>",
+    prev = "<A-p>",
+    -- One key per terminal 1 to 9: `%d` is the digit.
+    ["goto"] = "<A-%d>",
   },
 
   -- Moving between windows past Neovim's edge: when nothing is further in that direction, the
