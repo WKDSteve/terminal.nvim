@@ -62,6 +62,8 @@ describe("terminal: send to a pane", function()
         posted[#posted + 1] = ev.data.command
       end,
     })
+    -- a queue of its own: a delivery a failed case left unanswered holds up nothing here
+    package.loaded["terminal.core.send_queue"] = nil
     terminal = require("terminal")
     terminal.setup({
       backend = "wezterm",
