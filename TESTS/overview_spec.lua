@@ -73,6 +73,89 @@ describe("terminal.overview", function()
     map.callback()
   end
 
+  describe("while the list changes, the cursor", function()
+    ---@return integer
+    local function line()
+      return api.nvim_win_get_cursor(0)[1]
+    end
+
+    --- The names of the terminals that are left.
+    ---@return string
+    local function names()
+      local out = terminal.names()
+      table.sort(out)
+      return table.concat(out, " ")
+    end
+
+    before_each(function()
+      terminal.open({ layout = "split" })
+      for _, name in ipairs({ "b", "c", "d" }) do
+        terminal.new({ name = name })
+      end
+      terminal.overview()
+    end)
+
+    it("starts on the first terminal when the overview is opened outside of them", function()
+      overview.close()
+      terminal.toggle()
+      terminal.overview()
+      assert.equals(1, line())
+    end)
+
+    it("stays on its terminal when one above it goes", function()
+      api.nvim_win_set_cursor(0, { 3, 0 })
+      terminal.close({ name = "main" })
+      tick()
+      assert.equals(2, line())
+      press("x")
+      assert.equals("b d", names())
+    end)
+
+    it("goes below the terminals when its own goes, and x closes none", function()
+      api.nvim_win_set_cursor(0, { 2, 0 })
+      terminal.close({ name = "b" })
+      tick()
+      assert.equals(4, line())
+      assert.equals("", api.nvim_get_current_line())
+      press("x")
+      assert.equals("c d main", names())
+    end)
+
+    it("stays below the terminals when one is added", function()
+      api.nvim_win_set_cursor(0, { 5, 0 })
+      terminal.open({ name = "e", layout = "split", focus = false })
+      tick()
+      assert.equals(6, line())
+      press("x")
+      assert.equals("b c d e main", names())
+    end)
+
+    it("goes to the next terminal after an x, and from the last one to the one above", function()
+      api.nvim_win_set_cursor(0, { 2, 0 })
+      press("x")
+      tick()
+      assert.equals(2, line())
+      press("x")
+      tick()
+      assert.equals(2, line())
+      assert.equals("d main", names())
+      press("x")
+      tick()
+      assert.equals(1, line())
+      assert.equals("main", names())
+    end)
+
+    it("goes below the terminals after an x on one that had gone already", function()
+      api.nvim_win_set_cursor(0, { 2, 0 })
+      -- (not drawn again yet: that comes a moment later)
+      require("terminal.bar").on_refresh = nil
+      terminal.close({ name = "b" })
+      press("x")
+      press("x")
+      assert.equals("c d main", names())
+    end)
+  end)
+
   it("lists number, name, state and the command or the directory, then the real keys", function()
     local main = terminal.open({ layout = "split" })
     local base = vim.fs.normalize(vim.fn.tempname())

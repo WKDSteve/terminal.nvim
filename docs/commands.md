@@ -132,7 +132,9 @@ A window with a winbar of its own keeps it. Signs, parts and the whole bar are s
 
 A digit, or `<CR>` on its line, goes to a terminal in the window you came from. `x` closes the one
 on the line, `+` starts one, `q`, `<Esc>` or `<A-?>` goes back. The keys below are the ones that are really
-bound, and they work in the overview too. It keeps up with the terminals while it is open.
+bound, and they work in the overview too. It keeps up with the terminals while it is open:
+the cursor stays on its terminal, and when that one ends elsewhere it goes to the blank line below, so
+`x` never closes one that moved up.
 
 All of them mean the project the overview shows, and a click in a winbar the project of that window,
 also after `:cd` into another project where a terminal has the same name.
