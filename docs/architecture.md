@@ -2,17 +2,24 @@
 
 ```
 lua/terminal/
-  init.lua            facade: setup, open, new, switch, next, prev, overview, toggle, hide, close, list, send, run, navigate, status
+  init.lua            facade: setup, open, new, switch, next, prev, overview, toggle, hide, close, list, send, run, navigate, status, ...
   pin.lua             pin: restart a native terminal as a multiplexer pane (gets the facade's `host`)
   adopt.lua           adopt: a pane's screen in a read-only buffer (gets the facade's `host`)
   bar.lua             the bar in the frame or winbar of a terminal window, and who printed something while hidden
   overview.lua        the window with the project's terminals and the keys between them
   output.lua          output: what a native terminal printed, opened in casedesk.nvim's reading copy (`:Log view`)
   sessions.lua        terminals follow a sessions.nvim session (User events SessionsSavePost / SessionsLoadPost)
+  picker.lua          the `:Terminal list` picker
+  ask.lua             the ask bridge: `$NVIM_ASK` for native terminals
+  events.lua          the `User` events TerminalCommandPost / TerminalExitPost
+  cheatsheet/         `:Terminal cheat`: shell detection, Markdown parser, window
+  repos/              `:Terminal repos`: collects and classifies git and CI state, the panel
+  integrations/       tree.lua: the "Terminal here" action of a tree view
   notify.lua          the one notifier, prefix "[terminal]"
   config/             DEFAULTS.lua (single source of truth), validation + store
   core/               logic that does not depend on the backend
     layout.lua          window geometry (fractions / absolute cells)
+    window_options.lua  local options of terminal windows
     registry.lua        the set of terminals, their numbers and when they were used (an instance, no module-level table)
     bar_text.lua        what the bar says in a given width (pure)
     context.lua         project root + terminal name for a call
@@ -45,7 +52,8 @@ lua/terminal/
    among the numbers of that project, a new terminal is called `"3"`. Root plus name identify it.
 2. The registry is asked for a live terminal with that id.
 3. The backend decides: visible and focused → `hide`; visible elsewhere → `focus`; hidden →
-   `show`; missing → `spawn`. A terminal whose job ended is gone for these purposes.
+   `show`; missing → `spawn`. A terminal whose job ended is gone for a call by name; a call by
+   count finds it too and shows its output.
 4. Failures come back as `nil, err` and are reported (deferred, so a command run from a
    script never surfaces a raw Vim error).
 

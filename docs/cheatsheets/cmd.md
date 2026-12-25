@@ -98,7 +98,7 @@ The Windows command prompt (`cmd.exe`). In a batch file `%f` is written `%%f`, a
 | `<F8>` | search the history for what you typed |
 | `<F9>` | run the history entry with a given number |
 | `<F3>` | type the previous command again |
-| `<Esc>` | clear the line |
+| `<Esc>` | clear the line (in terminal.nvim `<Esc>` leaves terminal mode instead, unless `keymaps.normal_mode` is changed) |
 | `doskey ll=dir /a $*` | define a macro (`$*` stands for the arguments) |
 | `cls` | clear the screen |
 

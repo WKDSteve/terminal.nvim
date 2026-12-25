@@ -19,8 +19,9 @@ choice="$(bash "$NVIM_ASK" --title " pre-commit " "2 files above 5 MB" \
   "Compress to .zip" "Commit anyway" "Abort")" || exit 1
 ```
 
-Exit codes of `nvim-ask`: `0` answered (the choice on stdout), `1` dismissed, `2` no answer in
-time (`--timeout`, default 120 s), `3` no Neovim to ask, `64` wrong usage. Neovim does not block
+Exit codes of `nvim-ask`: `0` answered (the choice on stdout), `1` dismissed or not answered within
+`--timeout` (default 120 s; Neovim drops the question), `2` the client gave up because Neovim did not
+report an outcome 5 s after that, `3` no Neovim to ask, `64` wrong usage. Neovim does not block
 while the question is open; the dialog waits behind one that is already open. Details:
 lib.nvim's `lua/lib/nvim/terminal/README.md`.
 

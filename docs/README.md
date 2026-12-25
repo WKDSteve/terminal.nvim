@@ -12,6 +12,8 @@
 | How do I move across pane borders? | [navigation.md](navigation.md) |
 | How do sessions bring their terminals back? | [sessions.md](sessions.md) |
 | How does a git hook in a terminal (or lazygit) ask me something? | [ask.md](ask.md) |
+| Where is the cheatsheet of my shell? | [cheatsheet.md](cheatsheet.md) |
+| Which manual pages do the backends rely on? | [references.md](references.md) |
 | What about tmux? | [tmux.md](tmux.md) |
 | Where can terminals live? | [backends.md](backends.md) |
 | What does it tell WezTerm? | [status.md](status.md) |

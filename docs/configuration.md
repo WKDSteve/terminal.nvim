@@ -2,7 +2,8 @@
 
 Every `setup()` option and its default (`lua/terminal/config/DEFAULTS.lua` is the source).
 A key that is unknown, or has the wrong type, is reported once and ignored; a value outside
-a closed set (`layout`, `backend`, `cwd`, `on_exit`, `float.title_pos`) or outside its range
+a closed set (`layout`, `pin.layout`, `backend`, `cwd`, `on_exit`, `float.title_pos`,
+`sessions.commands`) or outside its range
 (see the comments below: sizes above 0, `winblend` 0..100, a border style name (`none`, `single`,
 `double`, `rounded`, `solid`, `shadow`, and `bold` where Neovim knows it, as 0.11.6 and 0.12 do) or a list of 1, 2, 4 or 8
 pieces that `nvim_open_win` takes (each an empty or one-cell character without control characters,

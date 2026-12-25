@@ -23,14 +23,15 @@ One compound command, `:Terminal <action> [args] [flags]`, with `<Tab>` completi
 | `:Terminal send file [name] [--exec] [--dir=]` | Type the whole buffer. |
 | `:Terminal run [--name=] [--layout=] [--dir=] [--direct] <command...>` | Run a command (see below). |
 
-`name` defaults to the configured `default_name` (`main`; for `toggle` to the terminal in use); `3`
+`name` defaults to the configured `default_name` (`main`; for `toggle` to the terminal in use, for
+`send` and `run` to `run.name`, `run`); `3`
 is the terminal with number 3, like `3<A-h>`, unless a terminal is called "3". `--layout=` is `float`, `split`, `vsplit` or `tab`. `--dir=` is a directory, as
 `target.dir` of the Lua API: the terminal belongs to the project of that directory, starts there when
 it is new, and without a name it is named after the folder (`docs/api/`). `~` and `$VAR` are
 expanded; what is not a directory is refused before anything opens.
 
 `<Tab>` completes `name` from the terminals that are open in this project, read when you press the
-key. `hide`, `close`, `pin` and `adopt` offer only those; `toggle`, `open`, `send` and `--name=`
+key. `hide`, `close`, `pin` and `adopt` offer only those; `toggle`, `open`, `send`, `output` and `--name=`
 also offer `default_name`, `run.name` and the counts 1 to 9, and accept any other name (a name that
 is not open is reported by the command).
 
