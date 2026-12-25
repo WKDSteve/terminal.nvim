@@ -1043,6 +1043,8 @@ end
 ---@return boolean sent
 ---@return string|nil err
 local function send_impl(text, opts, at, known)
+  local queue = require("terminal.core.send_queue")
+  local place = queue.place()
   local target = vim.tbl_extend("keep", { name = at.name }, opts)
   if opts.focus == nil then
     target.focus = false
@@ -1085,11 +1087,20 @@ local function send_impl(text, opts, at, known)
     delivered(false, perr)
     return false, perr
   end
-  require("terminal.core.send_queue").push(function(done)
+  queue.push(function(done)
     -- Closed (or replaced) while the text was waiting: nothing is typed into a pane that was given up.
     if state.registry:get(handle.id) ~= handle then
       done()
       delivered(false, "the terminal was closed before the text could be sent")
+      return
+    end
+    -- A late text is typed only while the window it was sent from still shows the same buffer.
+    if not queue.kept(place) then
+      done()
+      delivered(
+        false,
+        "not sent, the window it was sent from was closed or shows another buffer by now"
+      )
       return
     end
     start(function(ok, serr)
@@ -1211,7 +1222,9 @@ end
 --- text itself ends in a line ending). The terminal is created when it does not exist yet.
 ---
 --- A multiplexer pane (`wezterm`, `tmux`) gets the text in the background: `true` means it is queued,
---- deliveries keep the order of the calls, and one that fails is reported as a notification.
+--- deliveries keep the order of the calls, and one that fails is reported as a notification. So is a
+--- text that is dropped because the window it was sent from was closed or shows another buffer when its
+--- turn comes.
 ---@param text string
 ---@param opts? Terminal.SendOpts
 ---@return boolean sent

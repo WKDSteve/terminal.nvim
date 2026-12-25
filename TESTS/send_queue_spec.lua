@@ -125,6 +125,77 @@ describe("terminal: send to a pane", function()
     answer(2)
   end)
 
+  describe("a text that waited", function()
+    local home
+
+    --- `first` is under way, `late` waits; `meanwhile` happens before its turn comes.
+    local function wait_while(meanwhile)
+      terminal.send("first")
+      terminal.send("late")
+      assert.equals(1, #spawned)
+      meanwhile()
+      answer(1)
+    end
+
+    local function dropped()
+      assert.equals(1, #spawned, "the late text is not typed")
+      assert.equals(1, #warnings)
+      assert.truthy(warnings[1]:find("not sent", 1, true), warnings[1])
+    end
+
+    local function delivered()
+      assert.equals(2, #spawned)
+      assert.equals("late", text_of(2))
+      answer(2)
+      assert.same({}, warnings)
+    end
+
+    before_each(function()
+      vim.cmd("silent! only | new")
+      home = vim.api.nvim_get_current_win()
+    end)
+
+    after_each(function()
+      vim.cmd("silent! only")
+    end)
+
+    it("is not typed once its window shows another buffer", function()
+      wait_while(function()
+        vim.api.nvim_win_set_buf(home, vim.api.nvim_create_buf(true, false))
+      end)
+      dropped()
+    end)
+
+    it("is not typed once its window is closed", function()
+      wait_while(function()
+        vim.api.nvim_win_close(home, true)
+      end)
+      dropped()
+    end)
+
+    it("is typed while the cursor is in another window", function()
+      wait_while(function()
+        vim.cmd("new")
+      end)
+      delivered()
+    end)
+
+    it("is typed when it came from a float that is closed by now", function()
+      local buf = vim.api.nvim_create_buf(false, true)
+      local float = vim.api.nvim_open_win(buf, true, {
+        relative = "editor",
+        row = 1,
+        col = 1,
+        width = 20,
+        height = 1,
+      })
+      wait_while(function()
+        vim.api.nvim_win_close(float, true)
+      end)
+      delivered()
+    end)
+  end)
+
   it(
     "tmux: what can be refused is refused at once, the delivery gets the configured limit",
     function()

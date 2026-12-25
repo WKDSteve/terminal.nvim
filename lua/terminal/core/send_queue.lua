@@ -38,6 +38,39 @@ local function step()
   end
 end
 
+---@class Terminal.SendPlace
+---@field win integer
+---@field buf integer
+
+---@internal
+---@param win integer
+---@return boolean
+local function is_float(win)
+  return vim.api.nvim_win_get_config(win).relative ~= ""
+end
+
+--- Where a text is sent from: the current window and its buffer. A prompt, a picker or the cheatsheet
+--- asks from a float that closes right after; then it is the window the float was entered from.
+---@return Terminal.SendPlace|nil place # nil: only floats, nothing to compare with later
+function M.place()
+  local win = vim.api.nvim_get_current_win()
+  if is_float(win) then
+    win = vim.fn.win_getid(vim.fn.winnr("#"))
+    if win == 0 or is_float(win) then
+      return nil
+    end
+  end
+  return { win = win, buf = vim.api.nvim_win_get_buf(win) }
+end
+
+--- Whether that window is still there and shows the same buffer. The cursor may be elsewhere.
+---@param place Terminal.SendPlace|nil
+---@return boolean
+function M.kept(place)
+  return place == nil
+    or (vim.api.nvim_win_is_valid(place.win) and vim.api.nvim_win_get_buf(place.win) == place.buf)
+end
+
 --- Whether nothing is under way and nothing waits.
 ---@return boolean
 function M.idle()
