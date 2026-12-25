@@ -648,24 +648,51 @@ function M.new(registry)
   end
 
   ---@internal
-  --- Give the window away as soon as the job has ended when somebody types in it. `on_exit` comes a moment
-  --- after `TermClose`, and a key that Neovim gets in between while it is still in the ended terminal
-  --- deletes the buffer: the window would close, and the key be lost. Like this it goes to the successor.
-  --- The rest is left to `on_exit`; without a successor, or outside of terminal mode, so is all of it.
+  --- Keep a terminal that stays after its end (`close = "never"`, a failed one with `close_on_success`) out
+  --- of terminal mode: there Neovim deletes the buffer, and the output with it, at the next key. The mode is
+  --- left when it is on, and again whenever it is switched on in there (`i`, a `startinsert`) or somebody
+  --- comes in with it from another terminal.
+  ---@param handle Terminal.Handle
+  ---@return nil
+  local function keep_output(handle)
+    api.nvim_create_autocmd({ "TermEnter", "BufEnter" }, {
+      buffer = handle.bufnr,
+      group = api.nvim_create_augroup("terminal.native.exit", { clear = false }),
+      desc = "terminal.nvim: no terminal mode in a terminal that has ended, a key would delete it",
+      callback = function()
+        -- (insert mode of a file whose window a script leaves for a moment is not ours to end)
+        if api.nvim_get_mode().mode == "t" then
+          vim.cmd("stopinsert")
+        end
+      end,
+    })
+    if api.nvim_get_current_buf() == handle.bufnr then
+      vim.cmd("stopinsert")
+    end
+  end
+
+  ---@internal
+  --- What cannot wait for `on_exit`, which comes a moment after `TermClose`: a key that Neovim gets in
+  --- between while it is still in the ended terminal deletes the buffer. One that stays is kept out of
+  --- terminal mode (`keep_output`). One that goes gives its window away at once when somebody types in it,
+  --- so the key goes to the successor. The rest is left to `on_exit`; without a successor, or outside of
+  --- terminal mode, so is all of it.
   ---@param handle Terminal.Handle
   ---@param closes fun(code: integer): boolean Whether `on_exit` removes the terminal
   ---@return nil
-  local function hand_over_early(handle, closes)
+  local function act_at_end(handle, closes)
     api.nvim_create_autocmd("TermClose", {
       buffer = handle.bufnr,
       group = api.nvim_create_augroup("terminal.native.exit", { clear = false }),
       nested = true,
-      desc = "terminal.nvim: the next key goes to the terminal that takes the window",
+      desc = "terminal.nvim: the next key does not delete the terminal that ended",
       callback = function()
-        if
-          not handle.disposed
-          and closes(vim.v.event.status)
-          and api.nvim_get_current_buf() == handle.bufnr
+        if handle.disposed then
+          return
+        elseif not closes(vim.v.event.status) then
+          keep_output(handle)
+        elseif
+          api.nvim_get_current_buf() == handle.bufnr
           and api.nvim_get_mode().mode == "t"
           and not in_own_window(handle)
         then
@@ -860,7 +887,7 @@ function M.new(registry)
     end
     handle.job = job
     handle.started_ns = vim.uv.hrtime()
-    hand_over_early(handle, closes)
+    act_at_end(handle, closes)
 
     registry:add(handle)
     require("terminal.bindings.keymaps").attach(bufnr)
