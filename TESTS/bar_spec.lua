@@ -482,6 +482,10 @@ describe("terminal.bar", function()
       -- Test double: how long a loaded machine takes must not decide; restored below.
       ---@diagnostic disable-next-line: duplicate-set-field
       vim.uv.hrtime = function()
+        -- `vim.wait` is Lua from Neovim 0.13 on and measures with this clock: it would never end
+        if debug.getinfo(2, "S").source:find("vim/_core/", 1, true) then
+          return original()
+        end
         return clock.ms * 1e6
       end
       local ok, err = pcall(fn, clock)
