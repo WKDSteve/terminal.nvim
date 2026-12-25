@@ -5,6 +5,8 @@
 ---   :Terminal                          toggle the terminal in use (like the toggle key)
 ---   :Terminal toggle|open [name] [--layout=] [--dir=]
 ---                                      show / focus (create when missing); `3` is terminal number 3
+---   :Terminal new [--layout=] [--dir=]   start one with the next free number
+---   :Terminal next|prev                go to the terminal with the next / previous number
 ---   :Terminal hide|close [name]
 ---   :Terminal pin [name] [--backend=] [--layout=]
 ---                                      restart a native terminal as a tmux / WezTerm pane
@@ -509,6 +511,28 @@ function M.setup()
         desc = "Show and focus a terminal, creating it when needed",
         run = function(ctx)
           terminal.open(target_of(ctx))
+        end,
+      },
+      {
+        path = { "new" },
+        flags = { LAYOUT_FLAG[1], DIR_FLAG },
+        desc = "Start a new terminal with the next free number",
+        run = function(ctx)
+          terminal.new({ layout = ctx.flags.layout, dir = ctx.flags.dir })
+        end,
+      },
+      {
+        path = { "next" },
+        desc = "Go to the terminal with the next number",
+        run = function()
+          terminal.next()
+        end,
+      },
+      {
+        path = { "prev" },
+        desc = "Go to the terminal with the previous number",
+        run = function()
+          terminal.prev()
         end,
       },
       {

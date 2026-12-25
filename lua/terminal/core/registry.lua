@@ -66,6 +66,13 @@ function Registry:number_for(root, name, wanted)
   return n
 end
 
+--- The smallest free number of a project from 2 up: what the next new terminal gets.
+---@param root string
+---@return integer
+function Registry:free_number(root)
+  return self:number_for(root, "")
+end
+
 --- Add or replace a terminal and give it its number. `handle.number` is the number it asks for (one
 --- that is started again, one of a session); a replaced terminal hands its number on.
 ---@param handle Terminal.Handle

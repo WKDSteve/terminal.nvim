@@ -210,6 +210,78 @@ local function close_window(win, bufnr)
 end
 
 ---@internal
+--- The configuration of a float for `nvim_open_win`.
+---@param float table The `float` settings that apply
+---@param title string What the title says, when there is one
+---@return vim.api.keyset.win_config
+local function float_window(float, title)
+  local geo = layout_math.float(vim.o.columns, vim.o.lines, float)
+  local config = {
+    relative = "editor",
+    row = geo.row,
+    col = geo.col,
+    width = geo.width,
+    height = geo.height,
+    style = "minimal",
+    border = float.border,
+    zindex = float.zindex,
+  }
+  if float.title and float.border and float.border ~= "none" and float.border ~= "" then
+    config.title = (" %s "):format(title)
+    config.title_pos = float.title_pos
+  end
+  return config
+end
+
+---@internal
+--- The `float` settings of a terminal: the configured ones with what its `run` with `direct` overrides.
+---@param handle Terminal.Handle|nil
+---@return table
+local function float_of(handle)
+  local float = require("terminal.config").get("float")
+  local own = handle and handle.rerun and handle.rerun.float
+  return own and vim.tbl_extend("force", float, own) or float
+end
+
+---@internal
+--- The window among `wins` a person means: the current one, else one of this tab page, else the first.
+---@param wins integer[] Not empty
+---@return integer
+local function nearest_window(wins)
+  local here = api.nvim_get_current_win()
+  local tab = api.nvim_get_current_tabpage()
+  local found
+  for _, win in ipairs(wins) do
+    if win == here then
+      return win
+    elseif not found and api.nvim_win_get_tabpage(win) == tab then
+      found = win
+    end
+  end
+  return found or wins[1]
+end
+
+---@internal
+--- Terminal mode for a terminal that was just brought into its window: on when `start_insert` asks for
+--- it and it is off, never for one whose job has ended (a key typed there deletes the buffer).
+---@param handle Terminal.Handle
+---@param start_insert boolean|nil
+---@return nil
+local function settle_mode(handle, start_insert)
+  if api.nvim_get_current_buf() ~= handle.bufnr then
+    return
+  end
+  local on = api.nvim_get_mode().mode == "t"
+  if handle.exited then
+    if on then
+      vim.cmd("stopinsert")
+    end
+  elseif start_insert and not on then
+    vim.cmd("startinsert")
+  end
+end
+
+---@internal
 --- Open a window for `bufnr` according to `spec.layout`; the window becomes the current one.
 ---@param bufnr integer
 ---@param spec Terminal.SpawnSpec
@@ -219,22 +291,8 @@ local function open_window(bufnr, spec)
   local layout = spec.layout
   if layout == "float" then
     local float = spec.float or {}
-    local geo = layout_math.float(vim.o.columns, vim.o.lines, float)
-    local config = {
-      relative = "editor",
-      row = geo.row,
-      col = geo.col,
-      width = geo.width,
-      height = geo.height,
-      style = "minimal",
-      border = float.border,
-      zindex = float.zindex,
-    }
-    if float.title and float.border and float.border ~= "none" and float.border ~= "" then
-      config.title = (" %s "):format(spec.title or spec.name)
-      config.title_pos = float.title_pos
-    end
-    local ok, win = pcall(api.nvim_open_win, bufnr, true, config)
+    local ok, win =
+      pcall(api.nvim_open_win, bufnr, true, float_window(float, spec.title or spec.name))
     if not ok then
       return nil, tostring(win)
     end
@@ -431,6 +489,110 @@ function M.new(registry)
   end
 
   ---@internal
+  --- Show `handle` in `win` in place of the terminal that is there: the window stays, nothing is
+  --- opened or closed. Neovim hands window options from a buffer's last window to its next one, so what
+  --- belongs to this window ('winblend') is put back and the configured options are set again. A float
+  --- takes the title of the terminal, and its size when that is not the one of the terminal before
+  --- (`run` with `float`); otherwise it stays where the user may have moved it.
+  ---
+  --- Answers instead of raising: a text lock, the command-line window and 'winfixbuf' refuse this.
+  ---@param win integer
+  ---@param handle Terminal.Handle
+  ---@return boolean ok
+  ---@return string|nil err
+  local function put_in_window(win, handle)
+    local before = registry:find_by_buf(api.nvim_win_get_buf(win))
+    local blend = vim.wo[win].winblend
+    local used = handle.used
+    local ok, err = pcall(api.nvim_win_set_buf, win, handle.bufnr)
+    if not ok then
+      return false, ("cannot switch in this window: %s"):format(tostring(err))
+    end
+    -- The size of a ConPTY can change with it: the next `close` keeps its distance.
+    layout_changed()
+    if win ~= api.nvim_get_current_win() then
+      handle.used = used -- (it was not used, it is only shown)
+    end
+    vim.w[win].terminal_nvim_switched = true
+    api.nvim_win_call(win, function()
+      require("terminal.core.window_options").set(require("terminal.config").get("window_options"))
+    end)
+    if api.nvim_win_get_config(win).relative == "" then
+      handle.layout = before and before.layout ~= "float" and before.layout or "split"
+      return true, nil
+    end
+    handle.layout = "float"
+    local float = float_of(handle)
+    local wanted = float_window(float, handle.rerun and handle.rerun.title or handle.name)
+    if vim.deep_equal(float, float_of(before)) then
+      vim.wo[win].winblend = blend
+      wanted = wanted.title and { title = wanted.title, title_pos = wanted.title_pos } or nil
+    else
+      vim.wo[win].winblend = float.winblend or 0
+    end
+    if wanted then
+      pcall(api.nvim_win_set_config, win, wanted)
+    end
+    return true, nil
+  end
+
+  ---@internal
+  --- The terminal that takes the place of `handle` when it is closed: of the same project, the one
+  --- that was used last, and not one that is on the screen already (`handle` itself is). A pane has no
+  --- buffer and no place in a window.
+  ---@param handle Terminal.Handle
+  ---@return Terminal.Handle|nil
+  local function successor(handle)
+    for _, h in ipairs(registry:by_use(handle.root)) do
+      if
+        not h.disposed
+        and h.bufnr
+        and api.nvim_buf_is_valid(h.bufnr)
+        and #fn.win_findbuf(h.bufnr) == 0
+      then
+        return h
+      end
+    end
+    return nil
+  end
+
+  ---@internal
+  --- Give the window of a terminal that ends to its successor. Called when its job has ENDED: the
+  --- window must not change before that (see `backend.close`). A hidden terminal has no window to give,
+  --- and what cannot be switched ('winfixbuf') is closed like before.
+  ---@param handle Terminal.Handle
+  ---@return nil
+  local function hand_over(handle)
+    local bufnr = handle.bufnr
+    local wins = bufnr and api.nvim_buf_is_valid(bufnr) and fn.win_findbuf(bufnr) or {}
+    local heir = #wins > 0 and successor(handle)
+    if not heir then
+      return
+    end
+    if put_in_window(nearest_window(wins), heir) then
+      settle_mode(heir, require("terminal.config").get("start_insert"))
+    end
+  end
+
+  ---@internal
+  --- Whether the terminal has a window of its own: a `run` with `direct` that opened one, and nobody
+  --- switched in it. Its command coming to an end closes that window, as it always did; it did not
+  --- take the place of another terminal, so none comes back.
+  ---@param handle Terminal.Handle
+  ---@return boolean
+  local function in_own_window(handle)
+    if not handle.rerun then
+      return false
+    end
+    for _, win in ipairs(fn.win_findbuf(handle.bufnr)) do
+      if vim.w[win].terminal_nvim_switched then
+        return false
+      end
+    end
+    return true
+  end
+
+  ---@internal
   --- Close every window that shows the terminal. Answers instead of raising: Neovim refuses in
   --- places the plugin does not control (textlock, the command-line window, 'winfixbuf').
   ---@param handle Terminal.Handle
@@ -484,6 +646,9 @@ function M.new(registry)
     end
     -- Set first: from here on the exit of the job must not run the `on_exit` mode.
     handle.disposed = true
+    if api.nvim_buf_is_valid(handle.bufnr) and not in_own_window(handle) then
+      hand_over(handle)
+    end
     local ok, err = close_windows(handle)
     if not ok then
       handle.disposed = nil
@@ -514,18 +679,6 @@ function M.new(registry)
     vim.bo[bufnr].bufhidden = "hide"
     vim.b[bufnr][context.BUFFER_VAR] = { root = spec.root or spec.cwd }
 
-    local win, werr = open_window(bufnr, spec)
-    if not win then
-      if not pcall(api.nvim_buf_delete, bufnr, { force = true }) then
-        -- What refused the window (a text lock) refuses this as well: once it is over.
-        vim.schedule(function()
-          pcall(api.nvim_buf_delete, bufnr, { force = true })
-        end)
-      end
-      return nil, werr
-    end
-    layout_changed()
-
     local root = spec.root or spec.cwd
     ---@type Terminal.Handle
     local handle = {
@@ -541,6 +694,27 @@ function M.new(registry)
       session = spec.session,
       rerun = spec.rerun,
     }
+
+    local win = spec.window
+    local werr
+    local before = win and registry:find_by_buf(api.nvim_win_get_buf(win))
+    if win then
+      local switched
+      switched, werr = put_in_window(win, handle)
+      win = switched and win or nil
+    else
+      win, werr = open_window(bufnr, spec)
+    end
+    if not win then
+      if not pcall(api.nvim_buf_delete, bufnr, { force = true }) then
+        -- What refused the window (a text lock) refuses this as well: once it is over.
+        vim.schedule(function()
+          pcall(api.nvim_buf_delete, bufnr, { force = true })
+        end)
+      end
+      return nil, werr
+    end
+    layout_changed()
 
     local cmd = spec.cmd
     if cmd == nil or cmd == "" then
@@ -584,7 +758,9 @@ function M.new(registry)
     local ok, res = pcall(fn.jobstart, cmd, job_opts)
     local job = ok and res or -1
     if job <= 0 then
-      close_window(win, bufnr)
+      if not (before and put_in_window(win, before)) then
+        close_window(win, bufnr)
+      end
       pcall(api.nvim_buf_delete, bufnr, { force = true })
       return nil, ("could not start '%s'"):format(type(cmd) == "table" and cmd[1] or cmd)
     end
@@ -592,12 +768,11 @@ function M.new(registry)
     handle.started_ns = vim.uv.hrtime()
 
     registry:add(handle)
+    require("terminal.bindings.keymaps").attach(bufnr)
     if spec.focus ~= false then
       registry:touch(handle)
     end
-    if spec.start_insert then
-      vim.cmd("startinsert")
-    end
+    settle_mode(handle, spec.start_insert)
     return handle, nil
   end
 
@@ -649,7 +824,12 @@ function M.new(registry)
     if #wins == 0 then
       return false, "the terminal is hidden"
     end
-    api.nvim_set_current_win(wins[1])
+    -- (the command-line window and a text lock refuse this like any other change of the window)
+    local ok, err = pcall(api.nvim_set_current_win, nearest_window(wins))
+    if not ok then
+      return false, tostring(err)
+    end
+    settle_mode(handle, false)
     return true, nil
   end
 
@@ -660,6 +840,13 @@ function M.new(registry)
   function backend.show(handle, spec)
     if not handle.bufnr or not api.nvim_buf_is_valid(handle.bufnr) then
       return false, "the terminal buffer is gone"
+    end
+    if spec.window then
+      local ok, serr = put_in_window(spec.window, handle)
+      if ok then
+        settle_mode(handle, spec.start_insert)
+      end
+      return ok, serr
     end
     local used = handle.used
     local win, err = open_window(handle.bufnr, spec)
@@ -681,10 +868,7 @@ function M.new(registry)
       end)
     end
     handle.layout = spec.layout
-    -- (a key typed in terminal mode after the job has ended deletes the buffer)
-    if spec.start_insert and not handle.exited then
-      vim.cmd("startinsert")
-    end
+    settle_mode(handle, spec.start_insert)
     return true, nil
   end
 
@@ -718,9 +902,10 @@ function M.new(registry)
   end
 
   ---@param handle Terminal.Handle
+  ---@param opts? Terminal.CloseOpts
   ---@return boolean ok
   ---@return string|nil err
-  function backend.close(handle)
+  function backend.close(handle, opts)
     -- Whether Neovim will let the windows and the buffer go is asked FIRST, before the job is
     -- touched: a refusal leaves the terminal exactly as it was, running and registered (a pin or a
     -- replacement must not kill a command it cannot replace). The windows are NOT closed before the
@@ -775,6 +960,10 @@ function M.new(registry)
     -- The windows, now that nothing runs in them. The refusals that can be known were asked about
     -- above; one that could not (the editor changed while the job was stopping) leaves a finished
     -- terminal that is still registered, so the next `close` finishes the job.
+    if opts and opts.successor then
+      -- (only now, for the same reason: the window stayed as it was until the job had ended)
+      hand_over(handle)
+    end
     local ok, err = close_windows(handle)
     if ok then
       ok, err = remove_buffer(handle)

@@ -16,6 +16,7 @@ the plugin manager's folder) and exits non-zero when anything is missing or red.
 | `registry_spec.lua` | registry, project/name resolution (also for a directory named by the caller, `resolve_dir`), backend detection |
 | `native_spec.lua` | the native backend on real windows and jobs |
 | `api_spec.lua` | the public facade on the native backend; a directory per call (`target.dir`: the folder's terminal, its name and project, every spelling one terminal, what is not a directory refused) |
+| `switch_spec.lua` | several terminals in one window: the swap and what refuses it, `new` / `next` / `prev` / `switch`, the terminal that appears when one is closed, the keys in the terminals' buffers |
 | `tree_action_spec.lua` | the action `terminal.here` at `lib.nvim.tree.registry`: what `setup()` registers (the `tree` option, key, `false`, values that are refused), the folder a node stands for, a real terminal started there and found again |
 | `bindings_spec.lua` | keymaps, autocommands, `:Terminal` |
 | `usrcmds_help_spec.lua` | every `:Terminal` flag has a one-line description for the option float; the layout texts hold for tmux/WezTerm too, and no text names a key |

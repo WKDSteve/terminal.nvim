@@ -53,6 +53,10 @@
 ---@field nav_up string|string[]|false
 ---@field nav_right string|string[]|false
 ---@field cheatsheet string|string[]|false
+---@field new string|string[]|false
+---@field next string|string[]|false
+---@field prev string|string[]|false
+---@field goto string|string[]|false A pattern with `%d` for the digit 1 to 9
 
 ---@class Terminal.CheatsheetConfig
 ---@field shell string Force a sheet by shell name; `""` detects it.
@@ -158,6 +162,10 @@
 ---@field nav_up? string|string[]|false
 ---@field nav_right? string|string[]|false
 ---@field cheatsheet? string|string[]|false
+---@field new? string|string[]|false
+---@field next? string|string[]|false
+---@field prev? string|string[]|false
+---@field goto? string|string[]|false A pattern with `%d` for the digit 1 to 9
 
 ---@class Terminal.CheatsheetOptions
 ---@field shell? string Force a sheet by shell name; `""` detects it.
@@ -231,6 +239,13 @@
 ---@field focus? boolean Take focus (default true)
 ---@field dir? string A directory: the terminal belongs to the project of that directory and, when it is new, starts there. Without `name` and `count` it is named after the folder (its path below the project root with a slash at the end, `docs/api/`; the root itself: the default name). Relative: from the cwd. Not a directory: the call fails
 
+--- Options of `new`.
+---@class Terminal.NewOpts
+---@field name? string Its name (default: its number); one that is in use is refused
+---@field layout? Terminal.Layout Overrides the configured layout and gives it a window of its own
+---@field focus? boolean Take focus (default true)
+---@field dir? string A directory: the terminal belongs to its project and starts there
+
 --- What `summary` reports for a statusline.
 ---@class Terminal.Summary
 ---@field count integer Live terminals of this project (a native one whose job ended is not counted)
@@ -287,6 +302,7 @@
 ---@field cwd string
 ---@field env? table<string, string>
 ---@field layout Terminal.Layout
+---@field window? integer Native: show it in this window, which shows another terminal, instead of opening one (`layout` does not count then).
 ---@field float? Terminal.FloatConfig
 ---@field split? Terminal.SplitConfig
 ---@field start_insert? boolean Enter terminal mode (native backend) once it is up.
@@ -310,6 +326,7 @@
 ---@field start_insert? boolean
 ---@field focus? boolean
 ---@field number? integer
+---@field window? integer
 ---@field on_exit_cb? fun(code: integer)
 
 --- Where a terminal is and whether it has focus, from one query to its backend.
@@ -331,6 +348,7 @@
 
 --- How a backend is asked to close a terminal.
 ---@class Terminal.CloseOpts
+---@field successor? boolean Native: the window of the terminal goes to the one of the project that was used before it, instead of being closed (a person closed it; not when it is replaced, pinned or taken down)
 ---@field gone? boolean The caller has just seen that the pane does not exist (multiplexer backends skip their CLI)
 
 --- Diagnostic counts per severity.

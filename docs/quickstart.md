@@ -5,7 +5,8 @@
    shell keeps running. `<Esc>` leaves terminal mode (so you can scroll and yank).
 2. **A second terminal.** `2<A-h>` opens terminal number 2; `:Terminal open build` opens one
    named "build", which gets the next free number. `1<A-h>` is the first one, `main`. Each project
-   root has its own set.
+   root has its own set. Inside a terminal `<A-+>` starts another one in the same window, `<A-n>` and
+   `<A-p>` go through them and `<A-2>` goes to number 2.
 3. **Run something.** `:Terminal run npm test` types the line into the "run" terminal and
    presses Enter. `:Terminal run --direct make test` starts it as the terminal's own job
    and keeps the window after it ends.

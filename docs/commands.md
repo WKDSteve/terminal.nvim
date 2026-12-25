@@ -7,8 +7,10 @@ One compound command, `:Terminal <action> [args] [flags]`, with `<Tab>` completi
 | `:Terminal` | Toggle the terminal in use, like `<A-h>` (see [Numbers](#numbers)). |
 | `:Terminal toggle [name] [--layout=] [--dir=]` | Focus when visible elsewhere, hide when focused, show when hidden, create when missing. |
 | `:Terminal open [name] [--layout=] [--dir=]` | Show and focus; create when needed. |
+| `:Terminal new [--layout=] [--dir=]` | Start a terminal with the next free number, like `<A-+>` (see [Switching in one window](#switching-in-one-window)). |
+| `:Terminal next`, `:Terminal prev` | Go to the terminal with the next / previous number, like `<A-n>` / `<A-p>`. |
 | `:Terminal hide [name]` | Close the window; the job keeps running. |
-| `:Terminal close [name]` | Stop the job and remove the terminal. |
+| `:Terminal close [name]` | Stop the job and remove the terminal. The one used before it appears in the same window; with the last one the window closes. |
 | `:Terminal pin [name] [--backend=tmux\|wezterm] [--layout=]` | Restart a native terminal as a pane of tmux/WezTerm so it outlives Neovim (see below). |
 | `:Terminal adopt [name]` | Show a tmux/WezTerm terminal's screen in a read-only buffer. |
 | `:Terminal output [name]` | Open what a native terminal printed, also after its command ended, in the reading copy of casedesk.nvim (`:Log view`: filter, jumps, spotlights). Needs casedesk.nvim; without it the command says so. |
@@ -49,6 +51,34 @@ it. A saved session keeps the numbers.
   `hide`, `close`) means the same terminal as before, so scripts do not change.
 - With the cursor in a terminal, that terminal's project is the one a call is about, also after `:cd`
   into another.
+
+## Switching in one window
+
+With the cursor in a terminal, going to another one of the same project swaps what this window shows:
+the window stays open where it is, nothing flickers and the other terminal keeps running, hidden.
+
+| Key (in a terminal of this plugin) | Command | Lua | Does |
+|---|---|---|---|
+| `<A-+>` | `:Terminal new` | `new()` | start one with the smallest free number |
+| `<A-n>` / `<A-p>` | `:Terminal next` / `prev` | `next()` / `prev()` | the next / previous number, round the ends |
+| `<A-1>` … `<A-9>` | | `switch(3)` | the terminal with that number; says so when there is none |
+| `3<A-h>` | `:Terminal toggle 3` | `toggle({ count = 3 })` | the same, and starts it when there is none |
+| | `:Terminal open build` | `open({ name = "build" })` | the same by name |
+
+- **A window of its own** is what you get when you name a layout (`:Terminal open 3 --layout=vsplit`),
+  when the cursor is not in a terminal, for `run` with `direct`, and for a terminal of another project.
+  A terminal that is on the screen already gets the focus instead of a second window.
+- **When the terminal in a window is closed or its shell ends**, the one of the project that was used
+  before it appears there, and the last one closes the window. Nothing comes up when the closed one
+  was hidden, when the others are on the screen already, after `pin`, and when a `run` with `direct`
+  that opened its own window ends.
+- A pane of tmux or WezTerm cannot be shown in a Neovim window: its number gives it the focus, and
+  `next` / `prev` leave it out.
+- The size and place of a float stay as they are, unless a `run` with `float` has its own.
+
+The keys exist only in the terminals of this plugin. There they take `<A-n>`, `<A-p>` and Alt with a
+digit from the shell (bash and zsh: history search, a count for the next command);
+`keymaps = { next = false, prev = false, ["goto"] = false }` gives them back.
 
 ## Pin and adopt
 
@@ -149,6 +179,8 @@ local terminal = require("terminal")
 terminal.toggle({ name = "build", layout = "vsplit" })
 terminal.open({ count = 3, focus = false })
 terminal.open({ dir = "docs/api" })  -- the terminal of that folder, see "A directory per call"
+terminal.new()           -- the next free number; { name =, layout =, dir =, focus = } as for `open`
+terminal.next(); terminal.prev(); terminal.switch(3)  -- see "Switching in one window"
 terminal.hide(); terminal.close({ name = "build" })
 terminal.list()          -- this project's terminals (each has a `number`); list(true) for all
 terminal.names()         -- their names, straight from the registry (no multiplexer is asked)
@@ -172,7 +204,7 @@ Every function returns `nil, err` (or `false, err`) instead of raising. Only a p
 raises: `navigate` with a direction that is not `h`, `j`, `k` or `l`, or with a count that is not a
 number from 0 up.
 
-- `open`, `toggle`, `send`, `run`, `pin` and `adopt` also **show** the failure to the user.
+- `open`, `new`, `switch`, `next`, `prev`, `toggle`, `send`, `run`, `pin` and `adopt` also **show** the failure to the user.
 - `hide` and `close` only **answer**: `false, "no terminal 'build' in this project"` when there is
   none, or `false, "...cannot close the window: E565: ..."` when Neovim refuses to close the window
   (`winfixbuf`, a text lock, the command-line window) -- or `"...cannot delete the buffer: E565: ..."`

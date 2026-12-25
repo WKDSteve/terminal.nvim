@@ -42,8 +42,13 @@ docs/backends.md, docs/status.md and docs/navigation.md.
                                 its project, starts there and, without a
                                 name, is named after the folder (also on
                                 send and run).
+:Terminal new [--layout=] [--dir=]
+                                Start one with the next free number.
+:Terminal next                  Go to the terminal with the next number, in
+:Terminal prev                  the same window; prev: the previous one.
 :Terminal hide [name]           Close the window, keep the job.
-:Terminal close [name]          Stop the job and remove the terminal.
+:Terminal close [name]          Stop the job and remove the terminal. The one
+                                used before it takes its window.
 :Terminal pin [name] [--backend=] [--layout=]
                                 Restart a native terminal as a tmux/WezTerm
                                 pane so it outlives Neovim. Not a transfer:
@@ -163,6 +168,13 @@ and adopt also show the message; hide and close only answer.
   copy_buffer      terminal           <C-S-c> copy the whole terminal
                                       buffer to the clipboard
   cheatsheet       normal, terminal   (off) open the cheatsheet of the shell
+
+In the terminals of this plugin only, normal and terminal mode:
+
+  <A-+>            new                a new terminal in this window
+  <A-n> <A-p>      next, prev         the next / previous number
+  <A-1> .. <A-9>   goto               the terminal with that number; the
+                                      setting is a pattern: "<A-%d>"
 
 Move one with `keymaps = { toggle = "<A-x>" }`, drop one with `false`, bind
 nothing with `preset = false`.
