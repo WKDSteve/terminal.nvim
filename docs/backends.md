@@ -34,8 +34,7 @@ Toggling a pane in another WezTerm tab asks the client which pane has focus (`li
 `send` (and `run` without `direct`) does not wait for a `wezterm` or `tmux` pane. It returns `true` once the text is
 queued; the texts are delivered one at a time, in the order of the calls. A delivery that fails or runs into
 `multiplexer.timeout_ms` is reported as a notification and the next one still goes out. Text that waits for a terminal
-closed in the meantime is dropped, with a notification; so is text whose turn comes when the window it was sent from
-was closed or shows another buffer (the cursor may be in another window). `TerminalCommandPost` fires after the delivery. What is still
+closed in the meantime is dropped, with a notification. `TerminalCommandPost` fires after the delivery. What is still
 waiting when Neovim quits is not sent.
 
 ## The `tmux` backend
