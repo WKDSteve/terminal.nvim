@@ -394,7 +394,10 @@ describe("several terminals in one window", function()
       -- Test doubles: the mode a spec cannot be in, and what is done about it; restored below.
       ---@diagnostic disable-next-line: duplicate-set-field
       vim.cmd = function(command, ...)
-        commands[#commands + 1] = command
+        -- (the ended terminal says so as well when it is entered: twice in a row is once)
+        if commands[#commands] ~= command then
+          commands[#commands + 1] = command
+        end
         return original[1](command, ...)
       end
       ---@diagnostic disable-next-line: duplicate-set-field

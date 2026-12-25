@@ -367,6 +367,9 @@ local ok, err, handle = require("terminal").run({ "lazygit", "-p", repo_root }, 
 (default). `focus = false` keeps the cursor where it was; `start_insert = false` does not enter
 terminal mode. Nothing here is lazygit-specific; the argv is the program.
 
+A terminal that stays after its end leaves terminal mode and cannot be put back into it, because the next
+key there would delete it with its output. `:Terminal close` or `x` in the overview removes it.
+
 `env = { NAME = "value" }` adds environment variables for the job, on the **native** backend only:
 the tmux and WezTerm backends cannot pass them to a pane and refuse such a `run` (`the tmux backend
 cannot set environment variables for a pane`). The refusal comes before anything is touched: an
