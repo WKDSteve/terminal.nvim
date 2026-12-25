@@ -687,9 +687,11 @@ function M.new(registry)
       nested = true,
       desc = "terminal.nvim: the next key does not delete the terminal that ended",
       callback = function()
+        -- (Neovim's own annotation says boolean; it is the exit code, see |TermClose|)
+        local status = vim.v.event.status --[[@as integer]]
         if handle.disposed then
           return
-        elseif not closes(vim.v.event.status) then
+        elseif not closes(status) then
           keep_output(handle)
         elseif
           api.nvim_get_current_buf() == handle.bufnr
