@@ -26,6 +26,7 @@ local MARK = "v:lua.require'terminal.bar'"
 
 --- The argument of a click that is not a number of a terminal (those end at 9999).
 local CLICK_NEW = 10001
+local CLICK_OVERVIEW = 10002
 
 ---@type table<string, string>
 local GROUPS = {
@@ -57,6 +58,10 @@ local registry = nil
 --- backend, which keeps a job from being stopped right after (see `LAYOUT_SETTLE_MS` there).
 ---@type fun()|nil
 M.on_resize = nil
+
+--- Called with every `refresh`: the overview shows the same things while it is open.
+---@type fun()|nil
+M.on_refresh = nil
 
 ---@internal
 --- `default`: what a colour scheme or the user says about them wins, and `:highlight clear` brings
@@ -190,8 +195,12 @@ local function parts_for(handle, width, fill, clickable)
   local hints = {}
   if cfg.show_hints then
     -- Something to press or to click: without its key the sign says nothing in a frame.
-    if clickable or require("terminal.bindings.keymaps").key_of("new") then
+    local key_of = require("terminal.bindings.keymaps").key_of
+    if clickable or key_of("new") then
       hints[#hints + 1] = { text = cfg.symbols.new, kind = "hint", number = CLICK_NEW }
+    end
+    if clickable or key_of("overview") then
+      hints[#hints + 1] = { text = cfg.symbols.overview, kind = "hint", number = CLICK_OVERVIEW }
     end
   end
   if #tabs == 1 and not handle.exited then
@@ -339,6 +348,9 @@ function M.refresh()
       set_winbar(win, "")
     end
   end
+  if M.on_refresh then
+    M.on_refresh()
+  end
 end
 
 local queued = false
@@ -357,7 +369,7 @@ function M.later()
 end
 
 --- A click into the winbar (`%@` in 'statusline').
----@param what integer The number of a terminal, or CLICK_NEW
+---@param what integer The number of a terminal, CLICK_NEW or CLICK_OVERVIEW
 ---@param _clicks integer
 ---@param button string
 ---@return nil
@@ -374,6 +386,8 @@ function M.click(what, _clicks, button)
     local terminal = require("terminal")
     if what == CLICK_NEW then
       terminal.new()
+    elseif what == CLICK_OVERVIEW then
+      terminal.overview()
     else
       terminal.switch(what)
     end

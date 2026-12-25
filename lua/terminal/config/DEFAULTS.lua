@@ -26,7 +26,7 @@ local DEFAULTS = {
     size = 0.3,
   },
 
-  -- The bar with the name and the numbers of the project's terminals: "main ──── 1  [2]  3*  4x  +".
+  -- The bar with the name and the numbers of the project's terminals: "main ──── 1  [2]  3*  4x  + ?".
   tabs = {
     enable = true,
     float = true, -- in the frame of a float (its winbar when the frame has no top line)
@@ -40,6 +40,7 @@ local DEFAULTS = {
       exited = "x", -- its job has ended
       pane = "^", -- a pane of tmux or WezTerm
       new = "+",
+      overview = "?",
       left = "‹", -- there are more on this side
       right = "›",
       ellipsis = "…",
@@ -161,6 +162,9 @@ local DEFAULTS = {
     prev = "<A-p>",
     -- One key per terminal 1 to 9: `%d` is the digit.
     ["goto"] = "<A-%d>",
+    -- The terminals of the project and these keys. A key an action above has already (say
+    -- `cheatsheet = "<A-?>"`) stays with that one.
+    overview = "<A-?>",
   },
 
   -- Moving between windows past Neovim's edge: when nothing is further in that direction, the

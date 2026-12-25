@@ -15,6 +15,18 @@ return {
     docs = "docs/commands.md",
   },
   {
+    id = "terminal.tabs",
+    title = "Several terminals in one window: <A-+> <A-n> <A-p> <A-1>..<A-9> switch, the frame shows their numbers, <A-?> lists them",
+    surface = {
+      "command:Terminal new",
+      "command:Terminal next",
+      "command:Terminal prev",
+      "command:Terminal overview",
+      "config:tabs.enable",
+    },
+    docs = "docs/commands.md",
+  },
+  {
     id = "terminal.send",
     title = ":Terminal send types a line, a selection or a file into the terminal; :Terminal run quotes for the shell",
     surface = { "command:Terminal send", "command:Terminal run" },

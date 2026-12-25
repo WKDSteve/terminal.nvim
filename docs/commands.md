@@ -9,6 +9,7 @@ One compound command, `:Terminal <action> [args] [flags]`, with `<Tab>` completi
 | `:Terminal open [name] [--layout=] [--dir=]` | Show and focus; create when needed. |
 | `:Terminal new [--layout=] [--dir=]` | Start a terminal with the next free number, like `<A-+>` (see [Switching in one window](#switching-in-one-window)). |
 | `:Terminal next`, `:Terminal prev` | Go to the terminal with the next / previous number, like `<A-n>` / `<A-p>`. |
+| `:Terminal overview` | The project's terminals with their state in a small window, like `<A-?>` (see [The overview](#the-overview)). |
 | `:Terminal hide [name]` | Close the window; the job keeps running. |
 | `:Terminal close [name]` | Stop the job and remove the terminal. The one used before it appears in the same window; with the last one the window closes. |
 | `:Terminal pin [name] [--backend=tmux\|wezterm] [--layout=]` | Restart a native terminal as a pane of tmux/WezTerm so it outlives Neovim (see below). |
@@ -85,7 +86,7 @@ digit from the shell (bash and zsh: history search, a count for the next command
 Every terminal window says which terminals the project has:
 
 ```
-╭─ api ────────────────────────── 1  [2]  3*  4x  + ─╮
+╭─ api ──────────────────────── 1  [2]  3*  4x  + ? ─╮
 ```
 
 | Sign | Means |
@@ -95,12 +96,13 @@ Every terminal window says which terminals the project has:
 | `4x` | its job has ended and the terminal stayed (`on_exit = "keep"`, `run` with `direct`) |
 | `5^` | a pane of tmux or WezTerm ([Pin and adopt](#pin-and-adopt)) |
 | `+` | `<A-+>` starts another one |
+| `?` | `<A-?>` shows them all ([The overview](#the-overview)) |
 
-A float has it in its frame, a split, vsplit or tab in the winbar, where the numbers and the `+` can
+A float has it in its frame, a split, vsplit or tab in the winbar, where the numbers, `+` and `?` can
 be clicked (Neovim reports no clicks in a frame). A float whose frame has no line at the top
-(`border = "none"` or `"shadow"`) has it in its winbar too. A single terminal shows `1  +`.
+(`border = "none"` or `"shadow"`) has it in its winbar too. A single terminal shows `1  + ?`.
 
-In a narrow window the `+` goes first, then the name is shortened, then the numbers far from the
+In a narrow window `+ ?` goes first, then the name is shortened, then the numbers far from the
 active one (`‹ 4 [5] 6* ›`), and at last only `[5]` is left.
 
 What a terminal still had to draw in the tenth of a second after you left it does not count as new, and
@@ -111,6 +113,28 @@ A window with a winbar of its own keeps it. Signs, parts and the whole bar are s
 ([configuration.md](configuration.md)); the colours are the highlight groups `TerminalBarName`,
 `TerminalBarNumber`, `TerminalBarActive`, `TerminalBarOutput`, `TerminalBarExited`,
 `TerminalBarPane` and `TerminalBarHint`, linked to groups every colour scheme has.
+
+## The overview
+
+`<A-?>` in a terminal, or `:Terminal overview` anywhere, lists the terminals of the project:
+
+```
+╭─ Terminals · projekt ───────────────────╮
+│   1  main   running                     │
+│  [2] api    running      ~/projekt/api  │
+│   3  run    new output   cargo test     │
+│                                         │
+│  1-9 go to   + new   x close   q quit   │
+│  Alt-h  hide this one                   │
+│  Alt-n / Alt-p  next / previous         │
+╰─────────────────────────────────────────╯
+```
+
+A digit, or `<CR>` on its line, goes to a terminal in the window you came from. `x` closes the one
+on the line, `+` starts one, `q`, `<Esc>` or `<A-?>` goes back. The keys below are the ones that are really
+bound, and they work in the overview too. It keeps up with the terminals while it is open.
+
+`:Terminal list` stays the picker for many terminals: it filters, shows a preview and sends a line.
 
 ## Pin and adopt
 
@@ -213,6 +237,7 @@ terminal.open({ count = 3, focus = false })
 terminal.open({ dir = "docs/api" })  -- the terminal of that folder, see "A directory per call"
 terminal.new()           -- the next free number; { name =, layout =, dir =, focus = } as for `open`
 terminal.next(); terminal.prev(); terminal.switch(3)  -- see "Switching in one window"
+terminal.overview()      -- opens or closes the overview
 terminal.hide(); terminal.close({ name = "build" })
 terminal.list()          -- this project's terminals (each has a `number`); list(true) for all
 terminal.names()         -- their names, straight from the registry (no multiplexer is asked)
@@ -236,7 +261,7 @@ Every function returns `nil, err` (or `false, err`) instead of raising. Only a p
 raises: `navigate` with a direction that is not `h`, `j`, `k` or `l`, or with a count that is not a
 number from 0 up.
 
-- `open`, `new`, `switch`, `next`, `prev`, `toggle`, `send`, `run`, `pin` and `adopt` also **show** the failure to the user.
+- `open`, `new`, `switch`, `next`, `prev`, `overview`, `toggle`, `send`, `run`, `pin` and `adopt` also **show** the failure to the user.
 - `hide` and `close` only **answer**: `false, "no terminal 'build' in this project"` when there is
   none, or `false, "...cannot close the window: E565: ..."` when Neovim refuses to close the window
   (`winfixbuf`, a text lock, the command-line window) -- or `"...cannot delete the buffer: E565: ..."`

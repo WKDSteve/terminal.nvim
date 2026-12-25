@@ -46,6 +46,8 @@ docs/backends.md, docs/status.md and docs/navigation.md.
                                 Start one with the next free number.
 :Terminal next                  Go to the terminal with the next number, in
 :Terminal prev                  the same window; prev: the previous one.
+:Terminal overview              The project's terminals with their state: a
+                                digit goes to one, x closes one, + starts one.
 :Terminal hide [name]           Close the window, keep the job.
 :Terminal close [name]          Stop the job and remove the terminal. The one
                                 used before it takes its window.
@@ -175,6 +177,8 @@ In the terminals of this plugin only, normal and terminal mode:
   <A-n> <A-p>      next, prev         the next / previous number
   <A-1> .. <A-9>   goto               the terminal with that number; the
                                       setting is a pattern: "<A-%d>"
+  <A-?>            overview           the project's terminals; a key an action
+                                      above has stays with that one
 
 Move one with `keymaps = { toggle = "<A-x>" }`, drop one with `false`, bind
 nothing with `preset = false`.
@@ -185,7 +189,7 @@ nothing with `preset = false`.
 See docs/configuration.md for every option and its default.
 
 `tabs` is the bar in the frame of a float and in the winbar of any other
-terminal window: "main ---- 1  [2]  3*  4x  +". `*` is new output since you
+terminal window: "main ---- 1  [2]  3*  4x  + ?". `*` is new output since you
 left the terminal, `x` a job that has ended, `^` a multiplexer pane. A winbar
 the window has already stays.
 

@@ -7,7 +7,7 @@
 --- gives it a key.
 ---
 --- Two sets: the keys that work everywhere, and the ones between the terminals of a project (`new`,
---- `next`, `prev`, `goto`), which `attach` sets in each terminal of the native backend only.
+--- `next`, `prev`, `goto`, `overview`), which `attach` sets in each terminal of the native backend only.
 ---@see terminal.config.DEFAULTS
 ---@see lib.nvim.bindings.keymap
 
@@ -77,11 +77,63 @@ end
 ---@internal
 --- The actions between terminals: in the buffers of this plugin's terminals, nowhere else.
 ---@type table<string, true>
-local IN_TERMINALS = { new = true, next = true, prev = true, ["goto"] = true }
+local IN_TERMINALS = { new = true, next = true, prev = true, ["goto"] = true, overview = true }
 
 ---@internal
 --- The name these are registered under beside the global ones.
 local SURFACE = "terminals"
+
+---@internal
+--- The keys of a setting as a list; empty when it is switched off.
+---@param value any
+---@return string[]
+local function as_list(value)
+  local out = {}
+  for _, lhs in ipairs(type(value) == "table" and value or { value }) do
+    if type(lhs) == "string" and lhs ~= "" then
+      out[#out + 1] = lhs
+    end
+  end
+  return out
+end
+
+---@internal
+--- One spelling for a key: `<M-?>` is `<A-?>`.
+---@param lhs string
+---@return string
+local function canonical(lhs)
+  return vim.fn.keytrans(vim.keycode(lhs))
+end
+
+---@internal
+--- The keys of the global actions: canonical key -> action. In a terminal a buffer-local map would cover
+--- them, so the actions between terminals leave them alone: who has a key on `cheatsheet` or `toggle`
+--- keeps it there.
+---@param keymaps table
+---@return table<string, string>
+local function global_keys(keymaps)
+  local out = {}
+  for action in pairs(DEFAULTS) do
+    if action ~= "preset" and not IN_TERMINALS[action] then
+      for _, lhs in ipairs(as_list(keymaps[action])) do
+        out[canonical(lhs)] = action
+      end
+    end
+  end
+  return out
+end
+
+---@internal
+--- `value` without the keys a global action has.
+---@param value any
+---@param global table<string, string>
+---@return string[]|false
+local function free_of(value, global)
+  local out = vim.tbl_filter(function(lhs)
+    return global[canonical(lhs)] == nil
+  end, as_list(value))
+  return #out > 0 and out or false
+end
 
 ---@internal
 --- The keys of `goto` for the digit `n`: every pattern with the digit in it.
@@ -134,10 +186,14 @@ local function part_of(user, in_terminals)
     end
   end
   if in_terminals then
+    local global = global_keys(user or {})
     local pattern = out["goto"]
     out["goto"] = nil
+    for _, name in ipairs({ "new", "next", "prev", "overview" }) do
+      out[name] = free_of(out[name], global)
+    end
     for n = 1, 9 do
-      out["goto_" .. n] = digit_keys(pattern, n)
+      out["goto_" .. n] = free_of(digit_keys(pattern, n) or nil, global)
     end
   end
   return out
@@ -167,7 +223,7 @@ end
 local function register_in_terminals(cfg_keymaps, bufnr)
   local terminal = require("terminal")
   local both = { "n", "t" }
-  local order = { "new", "next", "prev" }
+  local order = { "new", "next", "prev", "overview" }
   local actions = {
     new = {
       default = DEFAULTS.new,
@@ -193,6 +249,14 @@ local function register_in_terminals(cfg_keymaps, bufnr)
       end,
       desc = "Previous terminal of the project",
     },
+    overview = {
+      default = DEFAULTS.overview,
+      mode = both,
+      rhs = function()
+        terminal.overview()
+      end,
+      desc = "Overview of the project's terminals",
+    },
   }
   for n = 1, 9 do
     local name = "goto_" .. n
@@ -214,20 +278,51 @@ local function register_in_terminals(cfg_keymaps, bufnr)
   )
 end
 
---- The key an action has now, the first when it has several: for the texts that name it. nil when it is
---- switched off. For `goto` it is the pattern.
+--- The keys an action has now; none when it is switched off. Not for `goto`, which is a pattern.
+---@param action string
+---@return string[]
+function M.keys_of(action)
+  local keymaps = require("terminal.config").get("keymaps")
+  if type(keymaps) ~= "table" or keymaps.preset == false then
+    return {}
+  elseif IN_TERMINALS[action] then
+    return free_of(keymaps[action], global_keys(keymaps)) or {}
+  end
+  return as_list(keymaps[action])
+end
+
+--- The first key of an action, for the texts that name it.
 ---@param action string
 ---@return string|nil
 function M.key_of(action)
+  return M.keys_of(action)[1]
+end
+
+--- The keys that a global action has and an action between terminals was to get: the global one keeps
+--- them.
+---@return { lhs: string, by: string, action: string }[]
+function M.taken()
   local keymaps = require("terminal.config").get("keymaps")
+  local out = {}
   if type(keymaps) ~= "table" or keymaps.preset == false then
-    return nil
+    return out
   end
-  local key = keymaps[action]
-  if type(key) == "table" then
-    key = key[1]
+  local global = global_keys(keymaps)
+  local function check(action, value)
+    for _, lhs in ipairs(as_list(value)) do
+      local by = global[canonical(lhs)]
+      if by then
+        out[#out + 1] = { lhs = lhs, by = by, action = action }
+      end
+    end
   end
-  return type(key) == "string" and key ~= "" and key or nil
+  for _, action in ipairs({ "new", "next", "prev", "overview" }) do
+    check(action, keymaps[action])
+  end
+  for n = 1, 9 do
+    check("goto", digit_keys(keymaps["goto"], n) or nil)
+  end
+  return out
 end
 
 --- Set the keys between terminals in the buffer of a terminal.
