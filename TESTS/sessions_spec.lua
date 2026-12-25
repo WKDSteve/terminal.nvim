@@ -69,6 +69,32 @@ describe("terminal.sessions (definitions and a fake facade)", function()
     }
   end
 
+  it("the number is saved; one the file has no business to name is left out", function()
+    local defs = sessions.snapshot(fake({
+      { name = "api", layout = "float", backend = "native", number = 4 },
+    }))
+    assert.equals(4, defs[1].number)
+    for _, bad in ipairs({ 0, -1, 2.5, "3", 1e300, {} }) do
+      local read = sessions.validate({
+        terminals = { { name = "api", layout = "float", number = bad } },
+      })
+      assert.equals("api", read[1].name, "the terminal stays")
+      assert.is_nil(read[1].number, vim.inspect(bad))
+    end
+  end)
+
+  it("a restore asks for the saved numbers: shells, folders and commands", function()
+    local calls = {}
+    sessions.restore(fake({}, calls), {
+      { name = "a", layout = "float", number = 2 },
+      { name = "b/", layout = "float", number = 5, cwd = dir },
+      { name = "job", layout = "float", number = 7, cmd = { "make" } },
+    }, true)
+    assert.equals(2, calls.open_targets.a.number)
+    assert.equals(5, calls.open_targets["b/"].number)
+    assert.equals(7, calls.run_opts.job.number)
+  end)
+
   it("the sidecar sits beside the session file, named like sessions.nvim's own", function()
     assert.equals("/s/.work.terminals.json", sessions.sidecar_path("/s/work.vim"))
   end)
@@ -1001,6 +1027,43 @@ describe("terminal.sessions (the User events, on the real facade)", function()
     assert.equals(1, vim.fn.filereadable(sessions.sidecar_path(old)))
   end)
 
+  it("the numbers come back with the session, also over a hole", function()
+    boot()
+    local session = dir .. "/work.vim"
+    for _, name in ipairs({ "a", "b", "main", "job" }) do
+      assert.truthy(terminal.open({ name = name, focus = false }))
+    end
+    jobs.settle()
+    terminal.close({ name = "a" })
+    fire("SessionsSavePost", session)
+    for _, h in ipairs(terminal.list(true)) do
+      jobs.settle()
+      terminal.close({ name = h.name })
+    end
+    fire("SessionsLoadPost", session)
+    local numbers = {}
+    for _, h in ipairs(terminal.list()) do
+      numbers[h.name] = h.number
+      assert.is_nil(h.used, "brought back hidden is not used")
+    end
+    assert.same({ b = 3, main = 1, job = 4 }, numbers)
+  end)
+
+  it("a file without numbers loads: they are given out in its order", function()
+    boot()
+    local session = dir .. "/work.vim"
+    local f = assert(io.open(require("terminal.sessions").sidecar_path(session), "w"))
+    f:write([[{ "version": 1, "terminals": [ { "name": "1", "layout": "float" },
+      { "name": "main", "layout": "float" }, { "name": "3", "layout": "split" } ] }]])
+    f:close()
+    fire("SessionsLoadPost", session)
+    local numbers = {}
+    for _, h in ipairs(terminal.list()) do
+      numbers[h.name] = h.number
+    end
+    assert.same({ ["1"] = 2, main = 1, ["3"] = 3 }, numbers)
+  end)
+
   it("a shell configured as an argv is not recorded as a command", function()
     boot()
     assert.truthy(terminal.open({ name = "alpha" }))
@@ -1162,9 +1225,12 @@ describe("terminal.sessions (the User events, on the real facade)", function()
       assert.truthy(win)
 
       fire("SessionsLoadPost", session)
-      local ours = terminal.list()[1]
+      -- (the cursor is in their terminal: `list()` would be about their project)
+      local ours = vim.tbl_filter(function(h)
+        return h ~= theirs
+      end, terminal.list(true))[1]
       assert.equals("sh", ours.name)
-      assert.are_not.equal(theirs, ours)
+      assert.are_not.equal(theirs.root, ours.root)
       assert.is_falsy(theirs.exited or theirs.disposed, "theirs still runs")
       assert.same({ win }, vim.fn.win_findbuf(theirs.bufnr), "and is still shown")
       terminal.close({ name = "sh", dir = other })

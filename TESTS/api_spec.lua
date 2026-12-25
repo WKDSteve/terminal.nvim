@@ -265,6 +265,193 @@ describe("terminal (facade)", function()
       assert.same({ "3" }, names)
     end)
 
+    it("a count of 1 is the default terminal", function()
+      terminal.toggle({ count = 1 })
+      assert.equals("main", terminal.list()[1].name)
+      jobs.settle()
+      terminal.hide()
+      terminal.toggle({ count = 1 })
+      assert.equals(1, #terminal.list())
+      assert.equals(1, #vim.fn.win_findbuf(terminal.list()[1].bufnr))
+    end)
+
+    it('a terminal called "1" keeps its name and gets a free number', function()
+      local one = terminal.open({ name = "1", focus = false })
+      assert.equals(2, one.number)
+      assert.equals("main", terminal.open({ count = 1 }).name)
+    end)
+
+    it("a count means the terminal that has the number, whatever its name", function()
+      local api = terminal.open({ name = "api", focus = false, layout = "split" })
+      assert.equals(2, api.number)
+      assert.equals(api, terminal.open({ count = 2 }))
+      assert.equals(1, #terminal.list())
+    end)
+
+    it('a new terminal dodges the name "3" of one that has another number', function()
+      terminal.open({ name = "api", number = 3, focus = false })
+      local three = terminal.open({ name = "3", focus = false })
+      assert.equals(2, three.number)
+      jobs.settle()
+      terminal.close({ name = "api" })
+      local new = terminal.open({ count = 3, focus = false })
+      assert.same({ "3-2", 3 }, { new.name, new.number })
+      assert.equals(2, #terminal.list())
+    end)
+
+    it("a wrong number is reported", function()
+      for _, bad in ipairs({ 0, 1.5, "2" }) do
+        local h, err = terminal.open({ name = "x", number = bad })
+        assert.is_nil(h)
+        assert.truthy(err:find("target.number", 1, true))
+      end
+    end)
+
+    it("toggle hides the terminal the cursor is in, not the default one", function()
+      local main = terminal.open({ layout = "split" })
+      local api = terminal.open({ name = "api", layout = "split" })
+      jobs.settle()
+      assert.is_true((terminal.toggle()))
+      assert.equals(0, #vim.fn.win_findbuf(api.bufnr))
+      assert.equals(1, #vim.fn.win_findbuf(main.bufnr))
+    end)
+
+    it("toggle outside brings back the terminal used last, open still means main", function()
+      local main = terminal.open({ layout = "split" })
+      local api = terminal.open({ name = "api", layout = "split" })
+      jobs.settle()
+      terminal.hide({ name = "main" })
+      terminal.hide({ name = "api" })
+      -- shown for a moment without the focus: not a use
+      terminal.open({ name = "main", focus = false, layout = "split" })
+      jobs.settle()
+      terminal.hide()
+      terminal.toggle()
+      assert.equals(api.bufnr, vim.api.nvim_get_current_buf())
+      jobs.settle()
+      terminal.toggle()
+      assert.equals(main, terminal.open())
+    end)
+
+    it("any way into the window counts as a use", function()
+      local main = terminal.open({ layout = "split" })
+      terminal.open({ name = "api", layout = "split" })
+      vim.api.nvim_set_current_win(vim.fn.win_findbuf(main.bufnr)[1])
+      jobs.settle()
+      terminal.hide({ name = "api" })
+      terminal.hide()
+      terminal.toggle()
+      assert.equals(main.bufnr, vim.api.nvim_get_current_buf())
+    end)
+
+    it("the configured default terminal is number 1", function()
+      terminal.setup({
+        shell = jobs.sleeper(),
+        start_insert = false,
+        default_name = "sh",
+        commands = false,
+        keymaps = { preset = false },
+      })
+      assert.equals(1, terminal.open({ focus = false }).number)
+      assert.equals(2, terminal.open({ name = "main", focus = false }).number)
+      assert.equals("sh", terminal.open({ count = 1 }).name)
+    end)
+
+    it("a terminal whose job ended is shown in normal mode: a key would delete it", function()
+      terminal.setup({
+        shell = jobs.sleeper(),
+        start_insert = true,
+        commands = false,
+        keymaps = { preset = false },
+      })
+      local _, _, job = terminal.run(
+        jobs.exit_with(3),
+        { direct = true, name = "job", layout = "split", start_insert = false }
+      )
+      assert.is_true(jobs.wait(function()
+        return job.exited == true
+      end))
+      terminal.hide({ name = "job" })
+      terminal.toggle()
+      jobs.settle()
+      terminal.toggle()
+      local starts = 0
+      local original = vim.cmd
+      -- Test double: count the startinsert commands; restored below.
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.cmd = function(command, ...)
+        if command == "startinsert" then
+          starts = starts + 1
+        end
+        return original(command, ...)
+      end
+      local ok, err = pcall(terminal.toggle, { count = job.number })
+      -- Restore the original.
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.cmd = original
+      assert(ok, err)
+      assert.equals(job.bufnr, vim.api.nvim_get_current_buf())
+      assert.equals(0, starts)
+    end)
+
+    it("toggle outside starts main when no terminal of this project had the focus", function()
+      terminal.open({ name = "api", focus = false })
+      vim.cmd("silent! only")
+      terminal.hide({ name = "api" })
+      terminal.toggle()
+      assert.equals("main", terminal.list()[2].name)
+      assert.equals(terminal.list()[2].bufnr, vim.api.nvim_get_current_buf())
+    end)
+
+    it("toggle does not come back to a terminal whose job ended; its number shows it", function()
+      local _, _, job =
+        terminal.run(jobs.exit_with(3), { direct = true, name = "job", layout = "split" })
+      assert.is_true(jobs.wait(function()
+        return job.exited == true
+      end))
+      -- with the cursor in it, it is this one that is hidden
+      terminal.toggle()
+      assert.equals(0, #vim.fn.win_findbuf(job.bufnr))
+      terminal.toggle({ count = job.number })
+      assert.equals(job.bufnr, vim.api.nvim_get_current_buf(), "the output, not a new shell")
+      terminal.toggle({ count = job.number })
+      assert.equals(0, #vim.fn.win_findbuf(job.bufnr))
+      terminal.toggle()
+      assert.not_equals(job.bufnr, vim.api.nvim_get_current_buf())
+      assert.equals("main", terminal.list()[2].name)
+    end)
+
+    it("a run that replaces a terminal keeps its number", function()
+      terminal.open({ name = "a", focus = false })
+      terminal.run(jobs.sleeper(), { direct = true, name = "job", focus = false })
+      jobs.settle()
+      terminal.close({ name = "a" })
+      local _, _, again =
+        terminal.run(jobs.sleeper(), { direct = true, name = "job", focus = false })
+      assert.equals(3, again.number, "2 is free, but the job was number 3")
+    end)
+
+    it("with the cursor in a terminal its project counts, not the cwd", function()
+      local cwd = vim.fn.getcwd()
+      local base = vim.fs.normalize(vim.fn.tempname())
+      vim.fn.mkdir(base .. "/one/.git", "p")
+      vim.fn.mkdir(base .. "/two/.git", "p")
+      vim.cmd.cd(vim.fn.fnameescape(base .. "/one"))
+      local one = terminal.open({ layout = "split" })
+      vim.cmd.cd(vim.fn.fnameescape(base .. "/two"))
+      local second = terminal.open({ count = 2, layout = "split" })
+      assert.equals(one.root, second.root)
+      vim.cmd("wincmd t")
+      local other = terminal.open({ count = 2, layout = "split" })
+      vim.cmd.cd(vim.fn.fnameescape(cwd))
+      assert.not_equals(one.root, other.root)
+      assert.same({ 2, 2 }, { second.number, other.number })
+      for _, h in ipairs(terminal.list(true)) do
+        jobs.settle()
+        assert.is_true((terminal.close({ name = h.name, dir = h.root })))
+      end
+    end)
+
     it("an explicit name wins over a count", function()
       terminal.open({ name = "build", count = 3 })
       assert.equals("build", terminal.list()[1].name)
@@ -751,15 +938,17 @@ describe("terminal (facade)", function()
         return h.name
       end, terminal.list())
       assert.same({ "run" }, names)
-      -- a real count still picks its own terminal
+      -- a real count picks the terminal with that number, and makes it when there is none
       jobs.record_sends(function()
-        assert.is_true((terminal.send("a", { count = 2 })))
+        assert.is_true((terminal.send("a", { count = terminal.list()[1].number })))
+        assert.equals(1, #terminal.list(), "the run terminal by its number")
+        assert.is_true((terminal.send("a", { count = 3 })))
       end)
       names = vim.tbl_map(function(h)
         return h.name
       end, terminal.list())
       table.sort(names)
-      assert.same({ "2", "run" }, names)
+      assert.same({ "3", "run" }, names)
     end)
 
     it("run direct needs strings: a number among the words fails with a reason", function()

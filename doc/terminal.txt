@@ -33,7 +33,7 @@ docs/backends.md, docs/status.md and docs/navigation.md.
 2. COMMANDS                                                 *terminal-commands*
 
                                                                    *:Terminal*
-:Terminal                       Toggle the default terminal.
+:Terminal                       Toggle the terminal in use (like the key).
 :Terminal toggle [name] [--layout=] [--dir=]
                                 Focus / hide / show / create.
 :Terminal open [name] [--layout=] [--dir=]
@@ -148,7 +148,7 @@ and adopt also show the message; hide and close only answer.
 ==============================================================================
 4. KEYMAPS                                                   *terminal-keymaps*
 
-  <A-h>            normal, terminal   toggle (a count picks terminal N)
+  <A-h>            normal, terminal   toggle (a count picks terminal N, 1 is main)
   <Esc>            terminal           leave terminal mode (<C-c> reaches the
                                       shell: it is the interrupt, not a map)
   <C-h/j/k>        terminal           window left/down/up; at Neovim's edge

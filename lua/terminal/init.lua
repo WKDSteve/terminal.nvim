@@ -2,8 +2,9 @@
 --- Public facade of terminal.nvim: named terminals, the same API for every backend.
 ---
 --- Every function resolves the target the same way: the *project root* (see
---- `terminal.core.context`) plus a *name* identify a terminal. `toggle()` without a name uses the
---- configured default name, `toggle({ count = 3 })` uses the terminal "3".
+--- `terminal.core.context`) plus a *name* identify a terminal. A count means the terminal with that
+--- number (`terminal.core.registry`): `toggle({ count = 3 })`. Without a name and a count `toggle()`
+--- is about the terminal in use, every other function about the configured default name.
 ---
 --- Failures are returned as `nil, err` (or `false, err`); only a programmer error such as an
 --- invalid navigation direction raises. `open`, `toggle`, `send`, `run`, `pin` and `adopt` also
@@ -69,6 +70,7 @@ local function build_spec(name, cwd, root, extra)
     cwd = cwd,
     cmd = config.shell_command(),
     env = next(env) ~= nil and env or nil,
+    number = extra.number,
     layout = extra.layout or config.get("layout"),
     float = config.get("float"),
     split = config.get("split"),
@@ -145,6 +147,7 @@ end
 ---@return nil
 function M.setup(opts)
   config.setup(opts)
+  state.registry:set_default(config.get("default_name"))
 
   local native = require("terminal.backends.native").new(state.registry)
   state.backends = { native = native }
@@ -272,6 +275,10 @@ local function check_target(target)
   if target.dir ~= nil and (type(target.dir) ~= "string" or target.dir == "") then
     return "target.dir must be a non-empty string"
   end
+  local number = target.number
+  if number ~= nil and (type(number) ~= "number" or number < 1 or number % 1 ~= 0) then
+    return "target.number must be a whole number from 1 up"
+  end
   return nil
 end
 
@@ -289,6 +296,7 @@ end
 ---@return string|nil name # nil when the target is invalid
 ---@return string cwd_or_err # The working directory, or the reason the target is invalid
 ---@return string|nil root
+---@return integer|nil number The number the count asked for
 local function resolve(target, fallback)
   local bad = check_target(target)
   if bad then
@@ -304,16 +312,18 @@ local function resolve(target, fallback)
   else
     cwd, root = context.resolve(config.get("cwd"), state.deps)
   end
-  local name = target.name
-  if not name then
-    local nerr
-    name, nerr =
-      context.name_for_count(target.count, folder or fallback or config.get("default_name"))
-    if not name then
-      return nil, nerr or "invalid count"
-    end
+  if target.name then
+    return target.name, cwd, root, target.number
   end
-  return name, cwd, root
+  local number, nerr = context.number_for_count(target.count)
+  if nerr then
+    return nil, nerr
+  elseif not number then
+    return folder or fallback or config.get("default_name"), cwd, root, target.number
+  end
+  ---@cast root string
+  local existing = state.registry:find_number(root, number)
+  return existing and existing.name or state.registry:name_for(root, number), cwd, root, number
 end
 
 ---@internal
@@ -323,11 +333,29 @@ end
 ---@return Terminal.Resolved|nil
 ---@return string|nil err
 local function resolved(target, fallback)
-  local name, cwd, root = resolve(target, fallback)
+  local name, cwd, root, number = resolve(target, fallback)
   if not name then
     return nil, cwd
   end
-  return { name = name, cwd = cwd, root = root }, nil
+  return { name = name, cwd = cwd, root = root, number = number }, nil
+end
+
+---@internal
+--- The terminal the cursor is in, whatever project the working directory is in.
+---@return Terminal.Handle|nil
+local function terminal_here()
+  return state.registry:find_by_buf(vim.api.nvim_get_current_buf())
+end
+
+---@internal
+--- What a restarted terminal takes over from the one it replaces.
+---@param spec Terminal.SpawnSpec
+---@param old Terminal.Handle|nil
+---@return nil
+local function take_over(spec, old)
+  if old then
+    spec.number = old.number
+  end
 end
 
 ---@internal
@@ -418,11 +446,12 @@ local function open_impl(target, known, at)
     where = handle and probe(backend_of(handle), handle)
   end
   local b = handle and backend_of(handle) or default
+  local gone ---@type Terminal.Handle|nil
   if handle and where and not where.visible and not b.show then
     -- A backend that cannot show a hidden terminal again (a pane the user closed): start a new
     -- one. The pane is known to be gone; `close` only has to forget it.
     b.close(handle, { gone = true })
-    handle = nil
+    gone, handle = handle, nil
   end
   local focus_err
   if handle then
@@ -432,6 +461,8 @@ local function open_impl(target, known, at)
         if not ok then
           focus_err = ("terminal '%s': %s"):format(name, ferr or "cannot focus")
           fail(focus_err)
+        else
+          state.registry:touch(handle)
         end
       end
       return handle, focus_err
@@ -461,13 +492,21 @@ local function open_impl(target, known, at)
         return nil, msg
       end
     end
-    local spec =
-      build_spec(name, cwd, root, { layout = layout, start_insert = start_insert, focus = focus })
+    local spec = build_spec(name, cwd, root, {
+      layout = layout,
+      start_insert = start_insert,
+      focus = focus,
+      number = at.number,
+    })
+    take_over(spec, gone or stale)
     local err
     handle, err = default.spawn(spec)
     if not handle then
       fail(("terminal '%s': %s"):format(name, err or "cannot start"))
       return nil, err
+    end
+    if focus then
+      state.registry:touch(handle)
     end
   end
 
@@ -488,19 +527,15 @@ function M.open(target)
 end
 
 ---@internal
---- Hide the terminal `at` names. Never reports to the user, whatever the outcome: the caller
---- decides what to do with `false, reason`.
----@param at Terminal.Resolved
+--- Hide `handle`. Never reports to the user, whatever the outcome: the caller decides what to do
+--- with `false, reason`.
+---@param handle Terminal.Handle
 ---@return boolean hidden
 ---@return string|nil err
-local function hide_impl(at)
-  local handle = find_live(at.root, at.name)
-  if not handle then
-    return false, ("no terminal '%s' in this project"):format(at.name)
-  end
+local function hide_handle(handle)
   local ok, err = backend_of(handle).hide(handle)
   if not ok then
-    return false, ("terminal '%s': %s"):format(at.name, err or "cannot hide")
+    return false, ("terminal '%s': %s"):format(handle.name, err or "cannot hide")
   end
   return true, nil
 end
@@ -517,11 +552,35 @@ function M.hide(target)
   if not at then
     return false, rerr
   end
-  return hide_impl(at)
+  local handle = find_live(at.root, at.name)
+  if not handle then
+    return false, ("no terminal '%s' in this project"):format(at.name)
+  end
+  return hide_handle(handle)
+end
+
+---@internal
+--- What `toggle` is about when the caller names nothing: the terminal the cursor is in, else the one
+--- of this project that was used last, else the default terminal (nil here). One whose job has ended
+--- is not picked: the key would come back to it for ever, and `open` starts a new shell in its place.
+---@param root string
+---@return Terminal.Handle|nil
+local function in_use(root)
+  for _, h in ipairs(state.registry:by_use(root)) do
+    if h.used and not h.exited and not h.disposed then
+      return h
+    end
+  end
+  return nil
 end
 
 --- Toggle: focus when it is visible elsewhere, hide when it has focus, show when it is hidden,
 --- create when it does not exist.
+---
+--- Without a name, a count and a directory it is about the terminal in use: with the cursor in a
+--- terminal that one is hidden, elsewhere the one of this project that was used last comes back (the
+--- default terminal when there is none). A count means the terminal with that number, also when its
+--- job has ended: its output is shown, no shell takes its place.
 ---@param target Terminal.Target|nil
 ---@return boolean ok
 ---@return string|nil err
@@ -532,7 +591,24 @@ function M.toggle(target)
     fail(rerr)
     return false, rerr
   end
-  local handle = find_live(at.root, at.name)
+  local handle
+  if not target or not (target.name or target.dir or (target.count or 0) ~= 0) then
+    local here = terminal_here()
+    if here then
+      local hidden, herr = hide_handle(here)
+      if not hidden then
+        fail(herr)
+      end
+      return hidden, herr
+    end
+    handle = in_use(at.root)
+    if handle then
+      at = { name = handle.name, cwd = handle.cwd or at.cwd, root = at.root }
+    end
+  elseif not target.name and (target.count or 0) ~= 0 and at.number then
+    handle = state.registry:find_number(at.root, at.number)
+  end
+  handle = handle or find_live(at.root, at.name)
   ---@type Terminal.OpenKnown|nil
   local known
   if handle then
@@ -540,7 +616,7 @@ function M.toggle(target)
     local where = probe(b, handle)
     if where == nil or where.visible then
       if where and where.focused then
-        local hidden, herr = hide_impl(at)
+        local hidden, herr = hide_handle(handle)
         if not hidden then
           fail(herr)
         end
@@ -552,9 +628,10 @@ function M.toggle(target)
         fail(msg)
         return false, msg
       end
+      state.registry:touch(handle)
       -- Insert mode belongs to a Neovim window; a multiplexer pane takes its own input, and
       -- Neovim must stay in Normal mode in the pane the user just left.
-      if handle.backend == "native" and config.get("start_insert") then
+      if handle.backend == "native" and not handle.exited and config.get("start_insert") then
         vim.cmd("startinsert")
       end
       return true, nil
@@ -922,6 +999,8 @@ local function run_direct(b, cmd, opts, at)
     end
   end
   local old = state.registry:find(root, name)
+  spec.number = at.number
+  take_over(spec, old)
   if old then
     local closed, cerr = vacate(old)
     if not closed then
@@ -941,7 +1020,9 @@ local function run_direct(b, cmd, opts, at)
     fail(("terminal '%s': %s"):format(name, err or "cannot start"))
     return false, err
   end
-  if opts.focus == false and vim.api.nvim_win_is_valid(previous) then
+  if focus then
+    state.registry:touch(handle)
+  elseif vim.api.nvim_win_is_valid(previous) then
     vim.api.nvim_set_current_win(previous)
   end
   local events = require("terminal.events")

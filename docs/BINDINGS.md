@@ -12,7 +12,7 @@ set on the same key afterwards stays), then binds again.
 
 | Action | Default | Mode | Does |
 |---|---|---|---|
-| `toggle` | `<A-h>` | normal, terminal | Toggle the terminal. A count picks terminal N (`3<A-h>`). |
+| `toggle` | `<A-h>` | normal, terminal | Toggle the terminal in use: hides the one the cursor is in, elsewhere brings back the one used last. A count picks the terminal with that number (`3<A-h>`; `1<A-h>` is `main`). See [Numbers](commands.md#numbers). |
 | `normal_mode` | `<Esc>` | terminal | Leave terminal mode (`<C-\><C-n>`). `<C-c>` is not bound: it reaches the shell as its interrupt; add it to the list to leave terminal mode with it. |
 | `copy_buffer` | `<C-S-c>` | terminal | Copy the whole terminal buffer (scrollback and screen, trailing blank rows dropped) to the clipboard and say how many lines. Only arrives where the outer terminal passes `<C-S-c>` on (kitty keyboard protocol: WezTerm, kitty, foot, Ghostty); Windows Terminal keeps it for its own copy, so bind another key there, e.g. `copy_buffer = "<A-y>"`. The key is the only way to it: `:Terminal` has no subcommand for the copy. |
 | `clear` | off | terminal | Types `cls` when the terminal's shell is cmd.exe or PowerShell and `clear` for every other shell. The shell decides (`shell`, else Neovim's `'shell'`), not the OS: Git Bash or WSL on Windows get `clear`. Off by default: `<C-l>` clears in the shell itself. |
@@ -26,7 +26,7 @@ set on the same key afterwards stays), then binds again.
 ## Commands
 
 One command, created unless `commands = false`; see [commands.md](commands.md): bare `:Terminal`
-toggles the default terminal, and `:Terminal` with `toggle open hide close pin adopt output list cheat send run`
+toggles the terminal in use, and `:Terminal` with `toggle open hide close pin adopt output list cheat send run`
 does the rest.
 
 `<Tab>` completes the terminal name from the terminals that are open in this project (read when
