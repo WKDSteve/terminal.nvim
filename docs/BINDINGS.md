@@ -83,10 +83,10 @@ twice does not double a handler.
 | `terminal.native.keep_mode` | `TermLeave` | Terminal mode goes on after a terminal ended (Neovim before 0.11.6 only). | native backend |
 | `terminal.repo_cloned` | `User ReposcopeCloned` | Add a freshly cloned repository to the status panel (reposcope.nvim). | none |
 | `terminal.sessions` | `User SessionsSavePost` `SessionsLoadPost` `SessionsRenamePost` `SessionsDeletePost` | Save, reopen, move and remove the terminal definitions beside the session (sessions.nvim). | `sessions.enable` |
+| `terminal.usrcmds` | `CmdlineLeave` (`:` only) | Note whether the command line that is about to run starts with the range `'<,'>` (or its alias `*`); `:Terminal send selection` uses the Visual marks only then, and only when no offset follows them (`'<,'>+1` is a plain range). Nothing is stored but that yes/no, and only until the command has run. | `commands` |
 
 Without a group, buffer-local in a window of the plugin: `BufWipeout` (cheatsheet, repository
 panel) and `BufLeave` (overview) close or forget that window.
-| `terminal.usrcmds` | `CmdlineLeave` (`:` only) | Note whether the command line that is about to run starts with the range `'<,'>` (or its alias `*`); `:Terminal send selection` uses the Visual marks only then, and only when no offset follows them (`'<,'>+1` is a plain range). Nothing is stored but that yes/no, and only until the command has run. | `commands` |
 
 The `terminal.status` autocommands exist only while status export is on and at least one exporter
 fits the environment (inside tmux or WezTerm, `status.export`); otherwise the group stays empty.

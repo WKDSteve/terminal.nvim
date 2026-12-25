@@ -149,6 +149,8 @@ require("terminal").setup({
     preset = true,
     toggle = "<A-h>",                      -- normal and terminal mode; a count picks terminal N (1 is main)
     normal_mode = { "<Esc>" },             -- terminal mode: leave to Terminal-Normal (<C-c> stays the shell's interrupt)
+    copy_buffer = "<C-S-c>",               -- terminal mode: copy the whole terminal buffer to the clipboard;
+                                           -- Windows Terminal keeps that key, so set another there ("<A-y>")
     clear = false,                         -- terminal mode: type cls / clear (off: <C-l> clears in the shell)
     window_left = "<C-h>",                 -- terminal mode: window navigation
     window_down = "<C-j>",
