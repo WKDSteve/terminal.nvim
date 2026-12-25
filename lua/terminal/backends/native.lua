@@ -6,6 +6,7 @@
 --- that is not per backend is the `BufWipeout` watcher: it is a named autocommand group, so it
 --- is bound to the registry of the backend created last.
 
+local context = require("terminal.core.context")
 local layout_math = require("terminal.core.layout")
 local registry_mod = require("terminal.core.registry")
 
@@ -310,6 +311,18 @@ function M.new(registry)
     desc = "terminal.nvim: forget a wiped terminal buffer",
   })
 
+  -- The terminal that has the focus is the one that was used last: `toggle` outside of a terminal
+  -- comes back to it. Any way into the window counts (a key, the mouse, `:buffer`).
+  Autocmd.create({ "BufEnter", "WinEnter" }, function()
+    local h = registry:find_by_buf(api.nvim_get_current_buf())
+    if h then
+      registry:touch(h)
+    end
+  end, {
+    group = Autocmd.group("terminal.native"),
+    desc = "terminal.nvim: note which terminal was used last",
+  })
+
   -- When this backend last opened or closed a window (`vim.uv.hrtime()`, ns); see `settle_layout`.
   local layout_changed_at = 0
 
@@ -499,6 +512,7 @@ function M.new(registry)
     local bufnr = api.nvim_create_buf(false, false)
     -- Closing the window (`hide`) must leave the buffer, and the job in it, alive.
     vim.bo[bufnr].bufhidden = "hide"
+    vim.b[bufnr][context.BUFFER_VAR] = { root = spec.root or spec.cwd }
 
     local win, werr = open_window(bufnr, spec)
     if not win then
@@ -517,6 +531,7 @@ function M.new(registry)
     local handle = {
       id = registry_mod.make_id(root, spec.name),
       name = spec.name,
+      number = spec.number,
       root = root,
       backend = "native",
       bufnr = bufnr,
@@ -577,6 +592,9 @@ function M.new(registry)
     handle.started_ns = vim.uv.hrtime()
 
     registry:add(handle)
+    if spec.focus ~= false then
+      registry:touch(handle)
+    end
     if spec.start_insert then
       vim.cmd("startinsert")
     end
@@ -643,9 +661,13 @@ function M.new(registry)
     if not handle.bufnr or not api.nvim_buf_is_valid(handle.bufnr) then
       return false, "the terminal buffer is gone"
     end
+    local used = handle.used
     local win, err = open_window(handle.bufnr, spec)
     if not win then
       return false, err
+    end
+    if spec.focus == false then
+      handle.used = used -- (its window was the current one for a moment only)
     end
     layout_changed()
     -- Neovim hands a buffer's window options from its last window to the next, but not out of or into
@@ -659,7 +681,8 @@ function M.new(registry)
       end)
     end
     handle.layout = spec.layout
-    if spec.start_insert then
+    -- (a key typed in terminal mode after the job has ended deletes the buffer)
+    if spec.start_insert and not handle.exited then
       vim.cmd("startinsert")
     end
     return true, nil

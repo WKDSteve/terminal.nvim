@@ -225,7 +225,8 @@
 --- Who a call is about: the project root plus a name identify a terminal.
 ---@class Terminal.Target
 ---@field name? string Terminal name; wins over `count`
----@field count? number `3` -> terminal "3" (fractions are cut off); 0/nil -> the default name (`send` and `run`: the `run.name` terminal)
+---@field count? number `3` -> the terminal with number 3, created when there is none (1 is always the default terminal; fractions are cut off); 0/nil -> the default name (`toggle`: the terminal in use, `send` and `run`: the `run.name` terminal)
+---@field number? integer The number a terminal that is created asks for; when it is taken it gets the smallest free one (a session gives its terminals their numbers back with it)
 ---@field layout? Terminal.Layout Overrides the configured layout for this call
 ---@field focus? boolean Take focus (default true)
 ---@field dir? string A directory: the terminal belongs to the project of that directory and, when it is new, starts there. Without `name` and `count` it is named after the folder (its path below the project root with a slash at the end, `docs/api/`; the root itself: the default name). Relative: from the cwd. Not a directory: the call fails
@@ -267,7 +268,7 @@
 --- require the facade back.
 ---@class Terminal.Host
 ---@field fail fun(err: string|nil) Report a problem to the user
----@field resolve fun(target: Terminal.Target|nil, fallback?: string): string|nil, string, string On failure `nil, err`; else name, cwd, root. `fallback`: the name without `name`, `count` and a folder name (default: `default_name`)
+---@field resolve fun(target: Terminal.Target|nil, fallback?: string): string|nil, string, string, integer|nil On failure `nil, err`; else name, cwd, root and the number a count asked for. `fallback`: the name without `name`, `count` and a folder name (default: `default_name`)
 ---@field find_live fun(root: string, name: string): Terminal.Handle|nil
 ---@field backend_of fun(handle: Terminal.Handle): Terminal.Backend
 ---@field vacate fun(handle: Terminal.Handle): boolean, string|nil End a terminal, and one its `on_exit` starts under the same name
@@ -281,6 +282,7 @@
 ---@class Terminal.SpawnSpec
 ---@field name string
 ---@field root? string Project root; defaults to `cwd`.
+---@field number? integer The number it asks for in its project (`Terminal.Handle.number`).
 ---@field cmd? string|string[] nil = the configured shell.
 ---@field cwd string
 ---@field env? table<string, string>
@@ -307,6 +309,7 @@
 ---@field layout? Terminal.Layout
 ---@field start_insert? boolean
 ---@field focus? boolean
+---@field number? integer
 ---@field on_exit_cb? fun(code: integer)
 
 --- Where a terminal is and whether it has focus, from one query to its backend.
@@ -324,6 +327,7 @@
 ---@field name string
 ---@field cwd string
 ---@field root string
+---@field number? integer The number a count asked for
 
 --- How a backend is asked to close a terminal.
 ---@class Terminal.CloseOpts
@@ -353,6 +357,8 @@
 ---@class Terminal.Handle
 ---@field id string Unique, `<root>::<name>`.
 ---@field name string
+---@field number integer Its number in the project: 1 is the default terminal, the others count from 2 and keep theirs. Set when it is registered.
+---@field used? integer When it had the focus last: a larger value is more recent (nil: never).
 ---@field root string Project root (or cwd) the terminal belongs to.
 ---@field backend string Backend name.
 ---@field bufnr? integer Native backend only.

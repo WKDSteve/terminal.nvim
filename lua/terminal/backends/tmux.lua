@@ -321,6 +321,7 @@ function M.new(registry, runner, own_pane, opts)
       root = root,
       backend = "tmux",
       pane = pane,
+      number = spec.number,
       layout = spec.layout,
       rerun = spec.rerun,
     }

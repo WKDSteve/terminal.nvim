@@ -18,8 +18,8 @@ ignored.
 
 ## What is saved
 
-For every live terminal of the project that runs in a native window: its **name**, **layout**,
-**directory**, and the **command** when it was started with `run(cmd, { direct = true })`, with
+For every live terminal of the project that runs in a native window: its **name**, **number**,
+**layout**, **directory**, and the **command** when it was started with `run(cmd, { direct = true })`, with
 the `close`, `title` and `float` that `run` was given: a restore starts the command again with the
 same exit handling and window (shown again after `toggle`, the float has that title and size). A
 sidecar entry with an unknown `close`, a `title` with control characters or a `float` key the
@@ -43,6 +43,8 @@ had.
 
 ## What happens on load
 
+- Every terminal gets the **number** it had. When that is taken by a terminal that is open already,
+  and with a file of an earlier version, which has no numbers, it gets a free one (`main` is always 1).
 - A terminal that already exists under the same name is left alone. Loading a session twice, or
   with a terminal of that name open, neither duplicates nor replaces anything.
 - A saved **command** is a recipe, and loading a session must not run it on its own accord.

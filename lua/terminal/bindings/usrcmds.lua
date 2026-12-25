@@ -2,9 +2,9 @@
 --- `:Terminal` -- one compound command, `:Terminal <action> [args] [flags]`, with `<Tab>`
 --- completion (`lib.nvim.bindings.usercmd.composer`).
 ---
----   :Terminal                          toggle the default terminal
+---   :Terminal                          toggle the terminal in use (like the toggle key)
 ---   :Terminal toggle|open [name] [--layout=] [--dir=]
----                                      show / focus (create when missing); `3` is the terminal "3"
+---                                      show / focus (create when missing); `3` is terminal number 3
 ---   :Terminal hide|close [name]
 ---   :Terminal pin [name] [--backend=] [--layout=]
 ---                                      restart a native terminal as a tmux / WezTerm pane
@@ -83,7 +83,7 @@ local function register_name_types(composer)
     end,
   })
   composer.register_type("TERMINAL", {
-    desc = "terminal name (new or existing); a number N is the toggle key with count N",
+    desc = "terminal name (new or existing); N is the terminal with that number",
     validate = accept,
     complete = function(lead)
       local config = require("terminal.config")
@@ -161,11 +161,30 @@ local DIR_FLAG = {
 }
 
 ---@internal
+--- A terminal as it is typed on the command line, as the name and the count of a target: the number is
+--- what a person sees, so `3` is the terminal with that number, like `3<A-h>`, unless one is called "3".
+---@param word string|nil
+---@return string|nil name
+---@return integer|nil count
+local function name_or_number(word)
+  if
+    word
+    and word:find("^[1-9]%d?%d?%d?$")
+    and not vim.list_contains(require("terminal").names(), word)
+  then
+    return nil, tonumber(word)
+  end
+  return word, nil
+end
+
+---@internal
 ---@param ctx Lib.UserCmd.Composer.Ctx
 ---@return Terminal.Target
 local function target_of(ctx)
+  local name, count = name_or_number(ctx.args.name)
   return {
-    name = ctx.args.name,
+    name = name,
+    count = count,
     layout = ctx.flags.layout,
     dir = ctx.flags.dir,
   }
@@ -380,8 +399,10 @@ local function send_route(what)
         return
       end
       local text = table.concat(lines, "\n")
+      local target = target_of(ctx)
       require("terminal").send(text, {
-        name = ctx.args.name,
+        name = target.name,
+        count = target.count,
         newline = ctx.flags.exec == true,
         dir = ctx.flags.dir,
       })
@@ -476,7 +497,7 @@ function M.setup()
         path = { "toggle" },
         args = NAME_ARG,
         flags = { LAYOUT_FLAG[1], DIR_FLAG },
-        desc = 'Toggle a terminal (the name "3" is the toggle key with count 3)',
+        desc = "Toggle a terminal (3 is the toggle key with count 3); without a name the one in use",
         run = function(ctx)
           terminal.toggle(target_of(ctx))
         end,
@@ -540,8 +561,9 @@ function M.setup()
         },
         desc = "Restart a native terminal as a pane of tmux/WezTerm so it outlives Neovim",
         run = function(ctx)
+          local name, count = name_or_number(ctx.args.name)
           terminal.pin(
-            { name = ctx.args.name },
+            { name = name, count = count },
             { backend = ctx.flags.backend, layout = ctx.flags.layout }
           )
         end,
@@ -554,7 +576,7 @@ function M.setup()
         ),
         desc = "Show a tmux/WezTerm terminal's screen in a read-only buffer",
         run = function(ctx)
-          terminal.adopt({ name = ctx.args.name })
+          terminal.adopt(target_of(ctx))
         end,
       },
       {
@@ -565,7 +587,7 @@ function M.setup()
         ),
         desc = "Open what a terminal printed, also after its command ended, in the reading copy (:Log view of casedesk.nvim)",
         run = function(ctx)
-          terminal.output({ name = ctx.args.name })
+          terminal.output(target_of(ctx))
         end,
       },
       {
@@ -625,6 +647,7 @@ function M.setup()
             notify.warn("run: no command given")
             return
           end
+          opts.name, opts.count = name_or_number(opts.name)
           if opts.direct then
             terminal.run(command, opts)
           else

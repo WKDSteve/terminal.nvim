@@ -68,6 +68,101 @@ describe("terminal.core.registry", function()
   end)
 end)
 
+describe("terminal.core.registry: numbers", function()
+  ---@param r Terminal.Registry
+  ---@param root string
+  ---@return string "1 main, 2 api"
+  local function numbers(r, root)
+    return table.concat(
+      vim.tbl_map(function(h)
+        return ("%d %s"):format(h.number, h.name)
+      end, r:by_number(root)),
+      ", "
+    )
+  end
+
+  it("the default terminal is 1, the others get the smallest free one from 2 up", function()
+    local r = registry.new()
+    r:add(handle("/p", "api"))
+    r:add(handle("/p", "run"))
+    r:add(handle("/p", "main"))
+    r:add(handle("/q", "docs/"))
+    assert.equals("1 main, 2 api, 3 run", numbers(r, "/p"))
+    assert.equals("2 docs/", numbers(r, "/q"), "every project counts for itself")
+  end)
+
+  it("nobody moves up when a number becomes free, and the free one is given again", function()
+    local r = registry.new()
+    for _, name in ipairs({ "main", "a", "b", "c" }) do
+      r:add(handle("/p", name))
+    end
+    r:remove(registry.make_id("/p", "a"))
+    assert.equals("1 main, 3 b, 4 c", numbers(r, "/p"))
+    r:add(handle("/p", "d"))
+    assert.equals("1 main, 2 d, 3 b, 4 c", numbers(r, "/p"))
+  end)
+
+  it("a terminal that is replaced hands its number on", function()
+    local r = registry.new()
+    r:add(handle("/p", "a"))
+    r:add(handle("/p", "b"))
+    r:remove(registry.make_id("/p", "a"))
+    r:add(handle("/p", "b", { layout = "tab" }))
+    assert.equals("3 b", numbers(r, "/p"))
+  end)
+
+  it("a wanted number is given when it is free, 1 only to the default terminal", function()
+    local r = registry.new()
+    r:add(handle("/p", "a", { number = 5 }))
+    r:add(handle("/p", "b", { number = 5 }))
+    r:add(handle("/p", "c", { number = 1 }))
+    r:add(handle("/p", "main", { number = 7 }))
+    assert.equals("1 main, 2 b, 3 c, 5 a", numbers(r, "/p"))
+  end)
+
+  it('a terminal called "3" is number 3 when that is free; one called "1" never is 1', function()
+    local r = registry.new()
+    r:add(handle("/p", "3"))
+    r:add(handle("/p", "1"))
+    assert.equals("2 1, 3 3", numbers(r, "/p"))
+    r:add(handle("/q", "api", { number = 3 }))
+    r:add(handle("/q", "3"))
+    assert.equals("2 3, 3 api", numbers(r, "/q"))
+  end)
+
+  it("another default name takes the 1 over", function()
+    local r = registry.new()
+    r:add(handle("/p", "main"))
+    r:add(handle("/p", "a"))
+    r:set_default("a")
+    assert.equals("1 a, 2 main", numbers(r, "/p"))
+  end)
+
+  it("names a new terminal after its number, and dodges a name that is taken", function()
+    local r = registry.new("sh")
+    assert.equals("sh", r:name_for("/p", 1))
+    assert.equals("4", r:name_for("/p", 4))
+    r:add(handle("/p", "4", { number = 9 }))
+    assert.equals("4-2", r:name_for("/p", 4))
+  end)
+
+  it("lists by use, the latest first; never used ones follow by number", function()
+    local r = registry.new()
+    for _, name in ipairs({ "main", "a", "b", "c" }) do
+      r:add(handle("/p", name))
+    end
+    r:touch(r:find("/p", "b"))
+    r:touch(r:find("/p", "c"))
+    r:touch(r:find("/p", "b"))
+    assert.same(
+      { "b", "c", "main", "a" },
+      vim.tbl_map(function(h)
+        return h.name
+      end, r:by_use("/p"))
+    )
+  end)
+end)
+
 describe("terminal.core.context", function()
   ---@param cwd string
   ---@param bufname string
@@ -122,19 +217,46 @@ describe("terminal.core.context", function()
     assert.equals("C:/", cwd)
   end)
 
-  it("names the terminal by count, falling back to the default name", function()
-    assert.equals("main", context.name_for_count(nil, "main"))
-    assert.equals("main", context.name_for_count(0, "main"))
-    assert.equals("3", context.name_for_count(3, "main"))
-    assert.equals("3", context.name_for_count(3.9, "main"))
+  it("reads the number out of a count; no count is no number and no error", function()
+    assert.same({}, { context.number_for_count(nil) })
+    assert.same({}, { context.number_for_count(0) })
+    assert.equals(3, context.number_for_count(3))
+    assert.equals(3, context.number_for_count(3.9))
+  end)
+
+  it("the terminal with the cursor decides the project, not the cwd", function()
+    local d = deps("/w/cwd", "term://~/x//123:sh", nil)
+    d.terminal = function()
+      return "/w/other"
+    end
+    for _, mode in ipairs({ "project", "buffer", "cwd" }) do
+      assert.same({ "/w/other", "/w/other" }, { context.resolve(mode, d) }, mode)
+    end
+    -- its own project: the shell starts where the mode says
+    d.terminal = function()
+      return "/w/cwd"
+    end
+    assert.same({ "/w/cwd", "/w/cwd" }, { context.resolve("cwd", d) })
+  end)
+
+  it("work about a directory does not ask the terminal with the cursor", function()
+    local real = context.from_editor()
+    vim.b[context.BUFFER_VAR] = { root = "/w/other" }
+    assert.equals("/w/other", real.terminal())
+    context.at("/", function() -- (no repository there)
+      assert.is_nil(real.terminal())
+    end)
+    assert.equals("/w/other", real.terminal())
+    vim.b[context.BUFFER_VAR] = nil
+    assert.is_nil(real.terminal())
   end)
 
   it("refuses a count that is no number from 0 up, with a reason", function()
     for _, bad in ipairs({ "3", -1, 0 / 0, math.huge, {}, true }) do
       -- Deliberately wrong types: the case checks the guard.
       ---@diagnostic disable-next-line: param-type-mismatch
-      local name, err = context.name_for_count(bad, "main")
-      assert.is_nil(name, vim.inspect(bad))
+      local number, err = context.number_for_count(bad)
+      assert.is_nil(number, vim.inspect(bad))
       assert.truthy(err:find("count must be a number from 1 up", 1, true), vim.inspect(bad))
     end
   end)

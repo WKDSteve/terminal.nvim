@@ -36,27 +36,32 @@ local function git_root(path)
   return nil
 end
 
+--- The buffer variable of a native terminal, `{ root = <its project> }`.
+M.BUFFER_VAR = "terminal_nvim"
+
 ---@internal
 --- Set while `at` runs: the directory that stands for the working directory, with no buffer beside it.
 ---@type string|nil
 local pinned = nil
 
+---@internal
+--- `at` runs, also without a pinned directory: the terminal with the cursor has no say then.
+local about_a_directory = false
+
 --- Run `fn` with the project of `dir` as the current one, whatever buffer has the cursor. For work
 --- that is about the working directory and only happens to run while some file is shown. Without a
---- repository above `dir` nothing changes: then the buffer is the only hint at a project there is.
+--- repository above `dir` a file with the cursor still counts: it is the only hint at a project there is.
 ---@generic T
 ---@param dir string
 ---@param fn fun(): T, any
 ---@return T
 ---@return any
 function M.at(dir, fn)
-  if not git_root(dir) then
-    return fn()
-  end
-  local before = pinned
-  pinned = dir
+  local before, before_about = pinned, about_a_directory
+  pinned = git_root(dir) and dir or pinned
+  about_a_directory = true
   local ok, a, b = pcall(fn)
-  pinned = before
+  pinned, about_a_directory = before, before_about
   if not ok then
     error(a, 0)
   end
@@ -76,6 +81,13 @@ function M.from_editor()
     root = function(path)
       local start = path ~= "" and path or vim.fn.getcwd()
       return git_root(start)
+    end,
+    terminal = function()
+      if about_a_directory then
+        return nil
+      end
+      local own = vim.b[M.BUFFER_VAR]
+      return type(own) == "table" and type(own.root) == "string" and own.root or nil
     end,
     key = canonical,
     isdir = function(path)
@@ -107,6 +119,9 @@ end
 --- file whose folder is made at the first write), "cwd" = the cwd. The first result is where
 --- the shell starts (spelled as the user is in it); the second is the project's registry key
 --- (canonical, the same for every spelling of the directory).
+---
+--- With the cursor in a terminal, that terminal's project is the project: the working directory may
+--- be in another one by now, and a call from a terminal is about its neighbours.
 ---@param mode Terminal.CwdMode
 ---@param deps Terminal.ContextDeps
 ---@return string cwd
@@ -122,6 +137,11 @@ function M.resolve(mode, deps)
   local project = deps.root(buf_dir or cwd)
   local top = normalize(project or cwd)
   local root = deps.key and normalize(deps.key(top)) or top
+
+  local own = deps.terminal and deps.terminal()
+  if own and own ~= root then
+    return own, own
+  end
 
   if mode == "cwd" then
     return cwd, root
@@ -203,20 +223,18 @@ function M.resolve_dir(dir, deps)
   return path, root, folder
 end
 
---- The name a terminal gets when the caller gave none: the configured default for no count,
---- the count itself otherwise (`3<A-h>` -> terminal "3"). "No count" is `nil` or `0` (what
---- `vim.v.count` is without one); anything else that is not a number from 1 up is a mistake of
---- the caller and is reported, not read as "no count". A fraction is cut off (`3.9` -> "3").
+--- The number a count asks for (`3<A-h>` -> terminal 3). "No count" is `nil` or `0` (what
+--- `vim.v.count` is without one) and has no number; anything else that is not a number from 1 up is a
+--- mistake of the caller and is reported, not read as "no count". A fraction is cut off (`3.9` -> 3).
 ---@param count number|nil
----@param default_name string
----@return string|nil name
+---@return integer|nil number
 ---@return string|nil err
-function M.name_for_count(count, default_name)
+function M.number_for_count(count)
   if count == nil or count == 0 then
-    return default_name, nil
+    return nil, nil
   end
   if type(count) == "number" and count >= 1 and count < math.huge then
-    return tostring(math.floor(count)), nil
+    return math.floor(count), nil
   end
   return nil,
     ("count must be a number from 1 up (0 or nil: the default terminal), got %s"):format(

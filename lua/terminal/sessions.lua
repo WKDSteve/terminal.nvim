@@ -29,6 +29,7 @@ local GROUP = "terminal.sessions"
 ---@class Terminal.SessionDef
 ---@field name string
 ---@field layout Terminal.Layout
+---@field number? integer Its number in the project (absent in a file of an earlier version)
 ---@field cwd? string
 ---@field cmd? string[] The argv of a `run` with `direct`; nil: a shell
 ---@field close? "always"|"success"|"never" With `cmd`: what `run` was given for the job's end
@@ -209,6 +210,20 @@ function M.run_fields(rec, into)
   return into
 end
 
+---@internal
+--- The largest number a file may give a terminal; a larger one is left out like any other wrong value.
+local MAX_NUMBER = 9999
+
+---@internal
+---@param v any
+---@return integer|nil
+local function number_ok(v)
+  if type(v) == "number" and v >= 1 and v <= MAX_NUMBER and v % 1 == 0 then
+    return v
+  end
+  return nil
+end
+
 --- What a file may say, reduced to what is safe to act on: a malformed entry is dropped, never
 --- repaired.
 ---@param decoded any
@@ -235,6 +250,7 @@ function M.validate(decoded)
       local def = {
         name = d.name,
         layout = d.layout,
+        number = number_ok(d.number),
         cwd = type(d.cwd) == "string" and d.cwd or nil,
         cmd = argv_ok(d.cmd) and d.cmd or nil,
       }
@@ -259,6 +275,7 @@ function M.snapshot(api)
       local def = {
         name = h.name,
         layout = h.layout,
+        number = h.number,
         cwd = h.cwd,
         cmd = is_command and h.cmd or nil,
       }
@@ -494,13 +511,19 @@ end
 ---@return string|nil err
 ---@return string|nil why # Set when it did not come back in its saved directory
 local function open_shell(api, def)
-  local plain = { name = def.name, layout = def.layout, focus = false }
+  local plain = { name = def.name, layout = def.layout, number = def.number, focus = false }
   local why
   if def.cwd and is_dir(def.cwd) then
     -- The project's list is what the next save writes: a terminal outside it would be gone from
     -- the session after that save.
     if (api.in_project or M.in_project)(def.cwd) then
-      local at = { name = def.name, layout = def.layout, focus = false, dir = def.cwd }
+      local at = {
+        name = def.name,
+        layout = def.layout,
+        number = def.number,
+        focus = false,
+        dir = def.cwd,
+      }
       local handle, err = api.open(at)
       if not handle then
         return nil, err, nil
@@ -550,6 +573,7 @@ function M.restore(api, defs, with_commands)
           ok, err = api.run(def.cmd, {
             name = def.name,
             layout = def.layout,
+            number = def.number,
             focus = false,
             direct = true,
             cwd = def.cwd,

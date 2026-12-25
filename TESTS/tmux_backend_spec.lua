@@ -80,6 +80,10 @@ describe("terminal.backends.tmux", function()
       assert.equals(h, registry:get("/proj::t1"))
     end)
 
+    it("the pane gets the number it asks for", function()
+      assert.equals(4, backend.spawn(spec({ number = 4 })).number)
+    end)
+
     it("split is -v, float is -h, tab is new-window", function()
       backend.spawn(spec({ name = "a", layout = "split" }))
       assert.truthy(vim.tbl_contains(state.calls[#state.calls], "-v"))

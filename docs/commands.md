@@ -4,7 +4,7 @@ One compound command, `:Terminal <action> [args] [flags]`, with `<Tab>` completi
 
 | Command | Does |
 |---|---|
-| `:Terminal` | Toggle the default terminal. |
+| `:Terminal` | Toggle the terminal in use, like `<A-h>` (see [Numbers](#numbers)). |
 | `:Terminal toggle [name] [--layout=] [--dir=]` | Focus when visible elsewhere, hide when focused, show when hidden, create when missing. |
 | `:Terminal open [name] [--layout=] [--dir=]` | Show and focus; create when needed. |
 | `:Terminal hide [name]` | Close the window; the job keeps running. |
@@ -20,8 +20,8 @@ One compound command, `:Terminal <action> [args] [flags]`, with `<Tab>` completi
 | `:Terminal send file [name] [--exec] [--dir=]` | Type the whole buffer. |
 | `:Terminal run [--name=] [--layout=] [--dir=] [--direct] <command...>` | Run a command (see below). |
 
-`name` defaults to the configured `default_name` (`main`); `3` is the terminal "3" that
-`3<A-h>` uses. `--layout=` is `float`, `split`, `vsplit` or `tab`. `--dir=` is a directory, as
+`name` defaults to the configured `default_name` (`main`; for `toggle` to the terminal in use); `3`
+is the terminal with number 3, like `3<A-h>`, unless a terminal is called "3". `--layout=` is `float`, `split`, `vsplit` or `tab`. `--dir=` is a directory, as
 `target.dir` of the Lua API: the terminal belongs to the project of that directory, starts there when
 it is new, and without a name it is named after the folder (`docs/api/`). `~` and `$VAR` are
 expanded; what is not a directory is refused before anything opens.
@@ -30,6 +30,25 @@ expanded; what is not a directory is refused before anything opens.
 key. `hide`, `close`, `pin` and `adopt` offer only those; `toggle`, `open`, `send` and `--name=`
 also offer `default_name`, `run.name` and the counts 1 to 9, and accept any other name (a name that
 is not open is reported by the command).
+
+## Numbers
+
+Every terminal has a number in its project. The default terminal (`main`) is always 1; any other,
+named ones (`run`, `api`, `docs/`) included, gets the smallest free number from 2 up when it is
+started. Nobody moves up when a terminal is closed: its number is free and the next new terminal gets
+it. A saved session keeps the numbers.
+
+- `3<A-h>`, `:Terminal toggle 3` and `toggle({ count = 3 })` mean the terminal with number 3,
+  whatever its name, and start one when there is none. If its job has ended and the window was kept,
+  its output is shown; `open` starts a new shell in its place.
+- **`1<A-h>` is `main`.** Earlier versions opened a separate terminal called "1" beside it. One that
+  comes from an old session (or `open({ name = "1" })`) keeps its name and gets a free number.
+- `<A-h>` without a count (`:Terminal`, `toggle()`) is about the terminal **in use**: in a terminal it
+  hides exactly that one, elsewhere it brings back the one of this project that had the cursor last,
+  and starts `main` when there is none. Every other function without a name (`open`, `send`, `run`,
+  `hide`, `close`) means the same terminal as before, so scripts do not change.
+- With the cursor in a terminal, that terminal's project is the one a call is about, also after `:cd`
+  into another.
 
 ## Pin and adopt
 
@@ -131,7 +150,7 @@ terminal.toggle({ name = "build", layout = "vsplit" })
 terminal.open({ count = 3, focus = false })
 terminal.open({ dir = "docs/api" })  -- the terminal of that folder, see "A directory per call"
 terminal.hide(); terminal.close({ name = "build" })
-terminal.list()          -- this project's terminals; list(true) for all
+terminal.list()          -- this project's terminals (each has a `number`); list(true) for all
 terminal.names()         -- their names, straight from the registry (no multiplexer is asked)
 terminal.send("ls", { newline = true, name = "repl" })
 terminal.run({ "git", "status" })

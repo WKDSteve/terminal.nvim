@@ -268,6 +268,7 @@ function M.new(registry, runner, own_pane)
       root = root,
       backend = "wezterm",
       pane = pane,
+      number = spec.number,
       layout = spec.layout,
       rerun = spec.rerun,
     }

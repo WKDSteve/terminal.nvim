@@ -53,7 +53,7 @@ require("terminal").setup({
   -- What happens when the job ends: "close" (remove window and buffer),
   -- "close_on_success" (only for exit code 0; failures stay readable), "keep".
   on_exit = "close",
-  default_name = "main",    -- the terminal toggle()/open() use without a name or count
+  default_name = "main",    -- the terminal with number 1; open() uses it without a name or count
 
   window_options = {        -- applied to every terminal window on TermOpen (and shown again from or in a float)
     enable = true,
@@ -122,7 +122,7 @@ require("terminal").setup({
   -- it, preset = false binds nothing at all.
   keymaps = {
     preset = true,
-    toggle = "<A-h>",                      -- normal and terminal mode; a count picks terminal N
+    toggle = "<A-h>",                      -- normal and terminal mode; a count picks terminal N (1 is main)
     normal_mode = { "<Esc>" },             -- terminal mode: leave to Terminal-Normal (<C-c> stays the shell's interrupt)
     clear = false,                         -- terminal mode: type cls / clear (off: <C-l> clears in the shell)
     window_left = "<C-h>",                 -- terminal mode: window navigation

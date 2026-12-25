@@ -127,7 +127,7 @@ function M.setup(cfg)
         rhs = function()
           terminal.toggle({ count = vim.v.count })
         end,
-        desc = "Toggle the terminal (a count picks terminal N)",
+        desc = "Toggle the terminal in use (a count picks terminal N)",
       },
       normal_mode = {
         default = DEFAULTS.normal_mode,

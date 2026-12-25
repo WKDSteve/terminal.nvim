@@ -11,7 +11,7 @@ lua/terminal/
   config/             DEFAULTS.lua (single source of truth), validation + store
   core/               logic that does not depend on the backend
     layout.lua          window geometry (fractions / absolute cells)
-    registry.lua        the set of terminals (an instance, no module-level table)
+    registry.lua        the set of terminals, their numbers and when they were used (an instance, no module-level table)
     context.lua         project root + terminal name for a call
     navigate.lua        direction and outcome of a window move
     env.lua             the one reader of $TMUX / $TMUX_PANE / $WEZTERM_PANE / $NVIM and "inside tmux?"
@@ -38,7 +38,8 @@ lua/terminal/
 `terminal.toggle({ count = 3 })`
 
 1. `context.resolve` turns the configured `cwd` mode and the current buffer into a working
-   directory and a **project root**; the name is `"3"`. Root plus name identify the terminal.
+   directory and a **project root** (in a terminal: that terminal's project); the count is looked up
+   among the numbers of that project, a new terminal is called `"3"`. Root plus name identify it.
 2. The registry is asked for a live terminal with that id.
 3. The backend decides: visible and focused → `hide`; visible elsewhere → `focus`; hidden →
    `show`; missing → `spawn`. A terminal whose job ended is gone for these purposes.

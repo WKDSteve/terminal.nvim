@@ -3,12 +3,18 @@
 ---
 --- An instance (`Registry.new()`) holds the state; there is no module-level table, so specs and
 --- parallel setups cannot leak into each other. Pure Lua: no `vim.*` calls.
+---
+--- Every terminal has a **number** in its project: the default terminal is always 1, any other gets
+--- the smallest free number from 2 up when it is added and keeps it until it is removed. Numbers do
+--- not move up when one becomes free; a free one is given again.
 
 local M = {}
 
 ---@class Terminal.Registry
 ---@field private items table<string, Terminal.Handle>
 ---@field private order string[]
+---@field private default_name string The name that has number 1 in every project
+---@field private clock integer Counts the uses, see `touch`
 local Registry = {}
 Registry.__index = Registry
 
@@ -20,19 +26,146 @@ function M.make_id(root, name)
   return root .. "::" .. name
 end
 
+---@param default_name? string The terminal that is number 1 in its project (default "main")
 ---@return Terminal.Registry
-function M.new()
-  return setmetatable({ items = {}, order = {} }, Registry)
+function M.new(default_name)
+  return setmetatable(
+    { items = {}, order = {}, default_name = default_name or "main", clock = 0 },
+    Registry
+  )
 end
 
---- Add or replace a terminal.
+---@internal
+--- The number for the terminal `name` of `root`: 1 for the default terminal and for no other;
+--- otherwise `wanted` when it is free, the number a name like "3" spells when that is free, else the
+--- smallest free one from 2 up.
+---@param root string
+---@param name string
+---@param wanted? integer
+---@return integer
+function Registry:number_for(root, name, wanted)
+  if name == self.default_name then
+    return 1
+  end
+  local id = M.make_id(root, name)
+  local taken = {}
+  for _, h in pairs(self.items) do
+    if h.root == root and h.id ~= id and h.number then
+      taken[h.number] = true
+    end
+  end
+  for _, n in ipairs({ wanted or 0, name:find("^[1-9]%d*$") and tonumber(name) or 0 }) do
+    if n >= 2 and n % 1 == 0 and not taken[n] then
+      return n
+    end
+  end
+  local n = 2
+  while taken[n] do
+    n = n + 1
+  end
+  return n
+end
+
+--- Add or replace a terminal and give it its number. `handle.number` is the number it asks for (one
+--- that is started again, one of a session); a replaced terminal hands its number on.
 ---@param handle Terminal.Handle
 ---@return nil
 function Registry:add(handle)
-  if self.items[handle.id] == nil then
+  local before = self.items[handle.id]
+  if before == nil then
     self.order[#self.order + 1] = handle.id
   end
+  handle.number =
+    self:number_for(handle.root, handle.name, handle.number or (before and before.number))
   self.items[handle.id] = handle
+end
+
+--- Set the name that has number 1. A terminal that held the 1 under the earlier name gets a free
+--- number, and one that is called `name` already becomes number 1.
+---@param name string
+---@return nil
+function Registry:set_default(name)
+  if name == self.default_name then
+    return
+  end
+  self.default_name = name
+  local former = {}
+  for _, h in ipairs(self:list()) do
+    if h.name == name then
+      h.number = 1
+    elseif h.number == 1 then
+      former[#former + 1] = h
+    end
+  end
+  for _, h in ipairs(former) do
+    h.number = self:number_for(h.root, h.name, nil)
+  end
+end
+
+--- Note that `handle` was used (has the focus) just now.
+---@param handle Terminal.Handle
+---@return nil
+function Registry:touch(handle)
+  self.clock = self.clock + 1
+  handle.used = self.clock
+end
+
+--- The terminals of a project by when they were used, the latest first; those that never had the
+--- focus follow in the order of their numbers.
+---@param root string
+---@return Terminal.Handle[]
+function Registry:by_use(root)
+  local out = self:list(root)
+  table.sort(out, function(a, b)
+    local ua, ub = a.used or 0, b.used or 0
+    if ua ~= ub then
+      return ua > ub
+    end
+    return a.number < b.number
+  end)
+  return out
+end
+
+--- The terminals of a project in the order of their numbers.
+---@param root string
+---@return Terminal.Handle[]
+function Registry:by_number(root)
+  local out = self:list(root)
+  table.sort(out, function(a, b)
+    return a.number < b.number
+  end)
+  return out
+end
+
+--- The terminal with number `number` in a project.
+---@param root string
+---@param number integer
+---@return Terminal.Handle|nil
+function Registry:find_number(root, number)
+  for _, h in pairs(self.items) do
+    if h.root == root and h.number == number then
+      return h
+    end
+  end
+  return nil
+end
+
+--- The name a new terminal with number `number` gets: the default name for 1, else the number
+--- itself, or `3-2`, `3-3`, ... while a terminal called "3" has another number.
+---@param root string
+---@param number integer
+---@return string
+function Registry:name_for(root, number)
+  if number == 1 then
+    return self.default_name
+  end
+  local base = ("%d"):format(number)
+  local name, i = base, 1
+  while self:find(root, name) do
+    i = i + 1
+    name = ("%s-%d"):format(base, i)
+  end
+  return name
 end
 
 ---@param id string

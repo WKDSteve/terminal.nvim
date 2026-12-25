@@ -71,6 +71,7 @@ local function check(host, target, opts)
     root,
     { layout = opts.layout or require("terminal.config").get("pin.layout") or "vsplit" }
   )
+  spec.number = handle.number
   if handle.cmd ~= nil and handle.cmd ~= "" then
     spec.cmd = handle.cmd
     spec.rerun = handle.rerun -- (the pane runs that command, not a shell)
@@ -98,6 +99,7 @@ local function check(host, target, opts)
 
   local restore = host.build_spec(name, cwd, root, { layout = handle.layout, start_insert = false })
   restore.cmd = spec.cmd
+  restore.number = handle.number
   -- A terminal kept out of the session stays out when it is started again here, and a `run` with
   -- `direct` keeps its exit handling, title and float (and saves them with a session).
   restore.session = handle.session

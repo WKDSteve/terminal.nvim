@@ -38,10 +38,15 @@ your buffers — a line, a selection, a file, or a command whose arguments are q
 your shell so a file name with a space or a `$(...)` stays data.
 
 ```
-<A-h>         toggle the terminal       3<A-h>  toggle terminal "3"
+<A-h>         toggle the terminal       3<A-h>  toggle terminal 3 (1 is main)
 :Terminal run --direct make test       run a command as the job; the window stays after it ends
 :Terminal send selection --exec        type the selection into the terminal and press Enter
 ```
+
+Every terminal has a number in its project: `main` is 1, the others count from 2. **Changed:**
+`1<A-h>` is `main` now; earlier versions opened a separate terminal called "1" beside it. `<A-h>`
+without a number hides the terminal you are in, and elsewhere brings back the one you used last
+([numbers](docs/commands.md#numbers)).
 
 The terminal layer is a **backend** behind one API: `native` (Neovim's own `:terminal`, the
 default), `tmux` and `wezterm` (terminals as panes of the multiplexer Neovim runs in).
