@@ -1211,7 +1211,8 @@ end
 --- Send text to a terminal as typed input. Nothing is executed unless `newline` is true (or the
 --- text itself ends in a line ending). The terminal is created when it does not exist yet.
 ---
---- A multiplexer pane (`wezterm`, `tmux`) gets the text in the background: `true` means it is queued,
+--- For a multiplexer pane (`wezterm`, `tmux`) the call waits until it is known that the pane is there,
+--- or opened; the text is then delivered in the background: `true` means it is queued,
 --- deliveries keep the order of the calls, and one that fails is reported as a notification.
 ---@param text string
 ---@param opts? Terminal.SendOpts

@@ -31,8 +31,9 @@ Toggling a pane in another WezTerm tab asks the client which pane has focus (`li
 
 ## Sending to a pane
 
-`send` (and `run` without `direct`) does not wait for a `wezterm` or `tmux` pane. It returns `true` once the text is
-queued; the texts are delivered one at a time, in the order of the calls. A delivery that fails or runs into
+Only the delivery to a `wezterm` or `tmux` pane runs in the background. `send` (and `run` without `direct`) first asks
+whether the pane is still there, or opens it, and waits for that answer like `open` does (at most
+`multiplexer.timeout_ms` per call of the multiplexer). Then it queues the text and returns `true`; the texts are delivered one at a time, in the order of the calls. A delivery that fails or runs into
 `multiplexer.timeout_ms` is reported as a notification and the next one still goes out. Text that waits for a terminal
 closed in the meantime is dropped, with a notification. `TerminalCommandPost` fires after the delivery. What is still
 waiting when Neovim quits is not sent.
@@ -67,8 +68,9 @@ Differences from `native`, on purpose:
   never calls `fn`, and `close = ...` has no effect; the pane closes when the program ends
   (WezTerm's own setting).
 - A pane the user closed is replaced by a new one on the next `open`/`toggle`.
-- Each call is a short blocking `wezterm cli` process with a timeout (`multiplexer.timeout_ms`, 3 s). `toggle`/`open`/`send` need the
-  answer and stay synchronous; only the `adopt` refresh runs without blocking (`capture_async`).
+- Each call is a short blocking `wezterm cli` process with a timeout (`multiplexer.timeout_ms`, 3 s). `toggle` and `open`
+  need the answer and stay synchronous, and so does the question of `send` whether the pane is there. Without blocking
+  run the delivery of the text ([Sending to a pane](#sending-to-a-pane)) and the `adopt` refresh (`capture_async`).
 
 Specs run against a fake `wezterm cli` (`TESTS/wezterm_backend_spec.lua`); `TESTS/live/wezterm.lua`
 drives a real one inside a WezTerm pane.

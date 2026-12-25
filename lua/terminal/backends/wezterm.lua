@@ -8,8 +8,8 @@
 --- (`on_exit_cb` is never called). The differences from `native`: docs/backends.md.
 ---
 --- Every call is a short blocking `wezterm cli` process with a timeout, except `capture_async` (the
---- `adopt` refresh) and `prepare_send` (`send`), which do not block. The runner is injected (`new(registry, runner)`), so the
---- specs run against a fake `wezterm` instead of a real one.
+--- `adopt` refresh) and the delivery of `prepare_send` (`send`), which do not block. The runner is
+--- injected (`new(registry, runner)`), so the specs run against a fake `wezterm` instead of a real one.
 ---@see terminal.backends.tmux
 
 local registry_mod = require("terminal.core.registry")

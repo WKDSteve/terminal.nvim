@@ -113,7 +113,8 @@ require("terminal").setup({
   },
 
   -- The multiplexer programs are separate processes: how long a call may take before it counts as
-  -- hung. toggle/open/send wait for the answer, so a hung one blocks the editor this long, once.
+  -- hung. toggle/open wait for the answer, and so does send when it asks for the pane: a hung one
+  -- blocks the editor this long, once. The text itself is delivered in the background, same limit.
   multiplexer = {
     timeout_ms = 3000,
   },
