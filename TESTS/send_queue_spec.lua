@@ -45,6 +45,7 @@ describe("terminal: send to a pane", function()
     runner, state = fake()
     spawned, warnings, posted = {}, {}, {}
     exec.run = runner
+    ---@diagnostic disable-next-line: duplicate-set-field
     exec.spawn = function(argv, opts, on_done)
       spawned[#spawned + 1] = { argv = argv, opts = opts, on_done = on_done }
     end
@@ -151,10 +152,11 @@ describe("terminal: send to a pane", function()
     function()
       local registry = require("terminal.core.registry").new()
       local tmux = require("terminal.backends.tmux").new(registry, nil, "%0")
-      local start, err = tmux.prepare_send({ pane = "%1" }, "a\0b")
+      local handle = { pane = "%1" } --[[@as Terminal.Handle]]
+      local start, err = tmux.prepare_send(handle, "a\0b")
       assert.is_nil(start)
       assert.truthy(err:find("NUL", 1, true))
-      start = tmux.prepare_send({ pane = "%1" }, "ls")
+      start = tmux.prepare_send(handle, "ls")
       assert.equals(0, #spawned, "preparing starts nothing")
       local result
       start(function(ok)
