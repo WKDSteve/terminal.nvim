@@ -134,6 +134,9 @@ A digit, or `<CR>` on its line, goes to a terminal in the window you came from. 
 on the line, `+` starts one, `q`, `<Esc>` or `<A-?>` goes back. The keys below are the ones that are really
 bound, and they work in the overview too. It keeps up with the terminals while it is open.
 
+All of them mean the project the overview shows, and a click in a winbar the project of that window,
+also after `:cd` into another project where a terminal has the same name.
+
 `:Terminal list` stays the picker for many terminals: it filters, shows a preview and sends a line.
 
 ## Pin and adopt
