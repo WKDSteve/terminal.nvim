@@ -89,6 +89,9 @@ if #failures > 0 then
   os.exit(1)
 end
 
+-- nothing of the machine reaches a spec from here on (the lookup above may use an installed dependency)
+dofile(root .. "/TESTS/isolate.lua")
+
 vim.opt.rtp:prepend(root)
 for _, name in ipairs(DEPS) do
   if not SHEETS_ONLY[name] then
