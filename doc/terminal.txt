@@ -152,6 +152,17 @@ adopt(target)       Show a multiplexer terminal's screen in a read-only
 Failures come back as `nil, err` or `false, err`. open, toggle, send, run, pin
 and adopt also show the message; hide and close only answer.
 
+                                                             *terminal-events*
+Two `User` autocommands are fired; any number of plugins can listen:
+
+  TerminalCommandPost  a command was started (a line typed and executed, or
+                       a `direct` job); data { name, backend, command,
+                       direct }
+  TerminalExitPost     a `direct` job ended in a native terminal; data
+                       { name, backend, command, exit_code }
+
+Text typed without Enter fires nothing. See docs/BINDINGS.md.
+
 ==============================================================================
 4. KEYMAPS                                                   *terminal-keymaps*
 
