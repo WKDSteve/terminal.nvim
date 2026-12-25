@@ -24,7 +24,6 @@ return {
       keys = ":Terminal send line typed<CR>",
       note = "typed into a named terminal, created on the way",
     },
-    { wait = [[_G.ready("typed")]], timeout = 8000 },
     { wait = [[_G.shows("typed", "echo typed>typed.txt")]], timeout = 8000, note = "it arrives" },
     { lua = [[vim.wait(500)]], note = "time to run, if it did" },
     {

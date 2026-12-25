@@ -51,7 +51,7 @@ return {
     { wait = [[_G.bar() == "2 1 [2] + ?"]] },
     { wait = [[_G.mode() == "t"]], note = "still in terminal mode" },
     { input = "echo two>two.txt<CR>", note = "what is typed goes into the new one" },
-    { wait = [[_G.wrote("two.txt", "two")]], timeout = 8000 },
+    { wait = [[_G.wrote("two.txt", "two") and _G.ready("2")]], timeout = 8000 },
 
     { input = "<A-+>", note = "a third one" },
     { wait = [[_G.names() == "2,3,main" and _G.ready("3")]], timeout = 8000 },

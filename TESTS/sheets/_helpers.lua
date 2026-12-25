@@ -112,11 +112,12 @@ function _G.shows(name, word)
   return _G.text(name):gsub("\n", ""):find(word, 1, true) ~= nil
 end
 
----Whether the shell has printed its first prompt (it reads what is typed from then on).
+---Whether the shell stands at its prompt: it reads what is typed, and has nothing more to print. (A terminal left
+---before that has new output in the hidden one, and the bar marks it.) The banner of cmd.exe alone is no prompt.
 ---@param name string
 ---@return boolean
 function _G.ready(name)
-  return vim.trim(_G.text(name)) ~= ""
+  return vim.trim(_G.text(name)):find("[>$#%%]$") ~= nil
 end
 
 ---Whether a file of the terminal's directory exists and holds `word`.
