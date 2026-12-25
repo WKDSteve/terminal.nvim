@@ -74,7 +74,7 @@ return {
       -- lua-language-server on the hosted ubuntu leg, the release pinned by its sha256 in testing.nvim
       luals = { version = "3.18.2", used_by = "the step luals (scripts/luals-check.sh)" },
       -- `testing ci land`: a check branch ci/** runs the hosted legs, main moves to a commit only once it is green there
-      land = true,
+      land = { mac_later = true },
       -- more checkouts below .deps/, not on the runtimepath of the specs
       checkouts = {
         {
