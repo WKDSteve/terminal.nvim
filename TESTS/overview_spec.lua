@@ -455,7 +455,9 @@ describe("terminal.overview", function()
     vim.fn.getmousepos = function()
       return { winid = win }
     end
-    bar.click(tonumber(click), 1, "l")
+    local what = tonumber(click)
+    ---@cast what integer
+    bar.click(what, 1, "l")
     -- Restore the original.
     ---@diagnostic disable-next-line: duplicate-set-field
     vim.fn.getmousepos = original

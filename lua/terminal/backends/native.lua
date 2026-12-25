@@ -573,10 +573,12 @@ function M.new(registry)
     end
     handle.layout = "float"
     local float = float_of(handle)
-    local wanted = float_window(float, handle.rerun and handle.rerun.title or handle.name)
+    local frame = float_window(float, handle.rerun and handle.rerun.title or handle.name)
+    ---@type vim.api.keyset.win_config|nil
+    local wanted = frame
     if vim.deep_equal(float, float_of(before)) then
       vim.wo[win].winblend = blend
-      wanted = wanted.title and { title = wanted.title, title_pos = wanted.title_pos } or nil
+      wanted = frame.title and { title = frame.title, title_pos = frame.title_pos } or nil
     else
       vim.wo[win].winblend = float.winblend or 0
     end

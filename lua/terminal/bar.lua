@@ -191,6 +191,7 @@ local function parts_for(handle, width, fill, clickable)
   local config = require("terminal.config")
   local cfg = config.get("tabs")
   local tabs = {}
+  ---@cast registry -nil (only `refresh` draws, and it does nothing without one)
   for _, h in ipairs(registry:by_number(handle.root)) do
     if not h.disposed then
       tabs[#tabs + 1] = { number = h.number, active = h == handle, state = M.state_of(h) }
@@ -391,6 +392,7 @@ function M.click(what, _clicks, button)
   -- What was clicked is settled now: by the time it is done the window can show something else, and the
   -- project must not be the one of the working directory then.
   local project = project_of(shown.root)
+  ---@cast registry -nil (without one nothing is `shown`)
   local target = what < CLICK_NEW and registry:find_number(shown.root, what) or nil
   -- (after the click: Neovim is still handling the mouse)
   vim.schedule(function()

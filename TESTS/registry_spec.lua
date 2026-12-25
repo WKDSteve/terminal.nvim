@@ -151,9 +151,11 @@ describe("terminal.core.registry: numbers", function()
     for _, name in ipairs({ "main", "a", "b", "c" }) do
       r:add(handle("/p", name))
     end
-    r:touch(r:find("/p", "b"))
-    r:touch(r:find("/p", "c"))
-    r:touch(r:find("/p", "b"))
+    for _, name in ipairs({ "b", "c", "b" }) do
+      local used = r:find("/p", name)
+      ---@cast used Terminal.Handle
+      r:touch(used)
+    end
     assert.same(
       { "b", "c", "main", "a" },
       vim.tbl_map(function(h)
@@ -226,13 +228,16 @@ describe("terminal.core.context", function()
 
   it("the terminal with the cursor decides the project, not the cwd", function()
     local d = deps("/w/cwd", "term://~/x//123:sh", nil)
+    -- Test double: the cursor is in a terminal of another project.
+    ---@diagnostic disable-next-line: duplicate-set-field
     d.terminal = function()
       return "/w/other"
     end
     for _, mode in ipairs({ "project", "buffer", "cwd" }) do
       assert.same({ "/w/other", "/w/other" }, { context.resolve(mode, d) }, mode)
     end
-    -- its own project: the shell starts where the mode says
+    -- Test double: its own project, the shell starts where the mode says.
+    ---@diagnostic disable-next-line: duplicate-set-field
     d.terminal = function()
       return "/w/cwd"
     end
@@ -243,9 +248,10 @@ describe("terminal.core.context", function()
     local real = context.from_editor()
     vim.b[context.BUFFER_VAR] = { root = "/w/other" }
     assert.equals("/w/other", real.terminal())
-    context.at("/", function() -- (no repository there)
-      assert.is_nil(real.terminal())
+    local root = context.at("/", function() -- (no repository there)
+      return real.terminal(), nil
     end)
+    assert.is_nil(root)
     assert.equals("/w/other", real.terminal())
     vim.b[context.BUFFER_VAR] = nil
     assert.is_nil(real.terminal())

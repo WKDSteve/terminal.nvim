@@ -300,7 +300,7 @@ end
 --- directory per call is a terminal of its own and never a `cd` typed into the project's terminal:
 --- a typed line needs the quoting of whatever shell runs there, lands in whatever program has the
 --- prompt, and moves a terminal the user is working in.
----@param target Terminal.Target|nil
+---@param target Terminal.Target|Terminal.NewOpts|nil
 ---@param fallback? string The name without `name`, `count` and a folder name (default: `default_name`)
 ---@return string|nil name # nil when the target is invalid
 ---@return string cwd_or_err # The working directory, or the reason the target is invalid
@@ -337,7 +337,7 @@ end
 
 ---@internal
 --- `resolve` into a record, or `nil, err`.
----@param target Terminal.Target|nil
+---@param target Terminal.Target|Terminal.NewOpts|nil
 ---@param fallback? string See `resolve`
 ---@return Terminal.Resolved|nil
 ---@return string|nil err
@@ -438,7 +438,7 @@ local host = {
 ---@internal
 --- `open`, optionally with what the caller already learned: `known` (`toggle` has probed the
 --- terminal, so the multiplexer is not asked a second time) and `at` (the call's resolved target).
----@param target Terminal.Target|nil
+---@param target Terminal.Target|Terminal.NewOpts|nil
 ---@param known? Terminal.OpenKnown
 ---@param at? Terminal.Resolved
 ---@return Terminal.Handle|nil handle

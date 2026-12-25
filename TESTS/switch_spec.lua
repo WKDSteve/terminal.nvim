@@ -80,7 +80,7 @@ describe("several terminals in one window", function()
   end
 
   ---@param h Terminal.Handle
-  ---@return integer|nil
+  ---@return integer win Of a terminal that is on the screen (of another one nil, which fails the assertion on it)
   local function win_of(h)
     return vim.fn.win_findbuf(h.bufnr)[1]
   end
@@ -344,6 +344,8 @@ describe("several terminals in one window", function()
       local runner = fakes.wezterm()
       local saved = { wezterm.default_runner, wezterm.available }
       wezterm.default_runner = runner
+      -- Test double: a wezterm that is there; the original is restored below.
+      ---@diagnostic disable-next-line: duplicate-set-field
       wezterm.available = function()
         return true, nil
       end
@@ -606,6 +608,8 @@ describe("several terminals in one window", function()
       local wezterm = require("terminal.backends.wezterm")
       local saved = { wezterm.default_runner, wezterm.available }
       wezterm.default_runner = fakes.wezterm()
+      -- Test double: a wezterm that is there; the original is restored below.
+      ---@diagnostic disable-next-line: duplicate-set-field
       wezterm.available = function()
         return true, nil
       end
