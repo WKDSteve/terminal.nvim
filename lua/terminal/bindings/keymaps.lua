@@ -372,7 +372,11 @@ function M.setup(cfg)
   register_in_terminals(cfg.keymaps, nil)
   -- The terminals that are open already: what an earlier `setup()` set goes, the new keys come.
   for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.b[bufnr][require("terminal.core.context").BUFFER_VAR] then
+    -- (the overview has the variable too, and keys of its own)
+    if
+      vim.bo[bufnr].buftype == "terminal"
+      and vim.b[bufnr][require("terminal.core.context").BUFFER_VAR]
+    then
       detach(bufnr)
       M.attach(bufnr)
     end

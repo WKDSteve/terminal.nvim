@@ -112,6 +112,19 @@
 ---@field show_hints boolean
 ---@field symbols Terminal.TabSymbols
 
+--- The terminals of one project and what the overview and a click can do with them, whatever project
+--- the editor is in by then. A failure has been shown to the user already.
+---@class Terminal.Project
+---@field root string
+---@field terminals fun(): Terminal.Handle[] In the order of their numbers
+---@field go fun(handle: Terminal.Handle): boolean, string|nil
+---@field close fun(handle: Terminal.Handle): boolean, string|nil
+---@field new fun(): boolean, string|nil
+---@field next fun(): boolean, string|nil
+---@field prev fun(): boolean, string|nil
+---@field toggle fun(): boolean, string|nil
+---@field overview fun(): boolean, string|nil Open the overview, or close it
+
 --- One terminal in the bar.
 ---@class Terminal.BarTab
 ---@field number integer

@@ -22,13 +22,8 @@ local NS = api.nvim_create_namespace("terminal.overview")
 ---@field state_to integer
 ---@field group string
 
----@class Terminal.OverviewHost
----@field root string The project
----@field terminals fun(): Terminal.Handle[] In the order of their numbers
----@field api table The functions of the facade it calls
-
 ---@class Terminal.OverviewState
----@field host Terminal.OverviewHost
+---@field host Terminal.Project The project it shows; whatever it does is about this one
 ---@field win integer
 ---@field buf integer
 ---@field origin integer The window it was opened from
@@ -228,7 +223,7 @@ end
 --- Close it, do `action` in the window it came from, and go on typing when that is what was done there.
 --- Terminal mode comes last: `action` can lead to a terminal whose job has ended, where a key typed in
 --- that mode deletes the buffer.
----@param action? fun(facade: table)
+---@param action? fun(project: Terminal.Project)
 ---@param stay? boolean Leave the cursor where it is (it went elsewhere already)
 ---@return nil
 local function leave(action, stay)
@@ -245,7 +240,7 @@ local function leave(action, stay)
     pcall(api.nvim_win_close, state.win, true)
   end
   if action then
-    action(state.host.api)
+    action(state.host)
   end
   if state.typing and not stay then
     for _, h in ipairs(state.host.terminals()) do
@@ -269,15 +264,22 @@ function M.is_open()
 end
 
 ---@internal
+---@param h Terminal.Handle
+---@return nil
+local function go_to(h)
+  leave(function(project)
+    project.go(h)
+  end)
+end
+
+---@internal
 --- Go to terminal `number`; one that is not there is said, and the overview stays.
 ---@param number integer
 ---@return nil
 local function go(number)
   for _, h in ipairs(open and open.host.terminals() or {}) do
     if h.number == number then
-      leave(function(facade)
-        facade.switch(number)
-      end)
+      go_to(h)
       return
     end
   end
@@ -299,10 +301,8 @@ local function close_one()
   if not h or not state then
     return
   end
-  local ok, err = state.host.api.close({ name = h.name, root = h.root })
-  if not ok then
-    require("terminal.notify").warn(err or ("cannot close '%s'"):format(h.name))
-  end
+  -- The handle, not its name: the cursor is in a buffer without a project here.
+  state.host.close(h)
   local left = #state.host.terminals()
   if left == 0 then
     M.close()
@@ -329,8 +329,8 @@ local function set_keys(buf)
   for _, action in ipairs({ "toggle", "next", "prev", "new" }) do
     for _, lhs in ipairs(keymaps.keys_of(action)) do
       map(lhs, function()
-        leave(function(facade)
-          facade[action]()
+        leave(function(project)
+          project[action]()
         end)
       end, "Close the overview, then: " .. action)
     end
@@ -346,12 +346,12 @@ local function set_keys(buf)
   map("<CR>", function()
     local h = under_cursor()
     if h then
-      go(h.number)
+      go_to(h)
     end
   end, "Go to the terminal on this line")
   map("+", function()
-    leave(function(facade)
-      facade.new()
+    leave(function(project)
+      project.new()
     end)
   end, "New terminal")
   map("x", close_one, "Close the terminal on this line")
@@ -360,13 +360,17 @@ local function set_keys(buf)
 end
 
 --- Open it, or close it when it is open.
----@param host Terminal.OverviewHost
+---@param host Terminal.Project
 ---@return boolean ok
 ---@return string|nil err
 function M.toggle(host)
-  if M.is_open() then
-    M.close()
-    return true, nil
+  if open and M.is_open() then
+    if open.host.root == host.root then
+      M.close()
+      return true, nil
+    end
+    -- (a click in the bar of another project: that one is asked for)
+    leave(nil, true)
   end
   open = nil
   local float = require("terminal.config").get("float")
@@ -375,6 +379,8 @@ function M.toggle(host)
   local buf = api.nvim_create_buf(false, true)
   vim.bo[buf].bufhidden = "wipe"
   vim.bo[buf].filetype = "terminal-overview"
+  -- A `:Terminal` command typed in here is about the project it shows.
+  vim.b[buf][require("terminal.core.context").BUFFER_VAR] = { root = host.root }
   local framed = float.border ~= "none" and float.border ~= ""
   local config = vim.tbl_extend("force", geometry(20, 3), {
     style = "minimal",

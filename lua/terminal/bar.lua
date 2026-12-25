@@ -54,6 +54,10 @@ local GROUP_OF = {
 ---@type Terminal.Registry|nil
 local registry = nil
 
+--- What can be done with the terminals of a project (the facade's).
+---@type (fun(root: string): Terminal.Project)|nil
+local project_of = nil
+
 --- Called when a winbar appeared or went: the height of a terminal changed with it. Set by the native
 --- backend, which keeps a job from being stopped right after (see `LAYOUT_SETTLE_MS` there).
 ---@type fun()|nil
@@ -378,27 +382,41 @@ function M.click(what, _clicks, button)
     return
   end
   local win = fn.getmousepos().winid
+  local shown = registry
+    and api.nvim_win_is_valid(win)
+    and registry:find_by_buf(api.nvim_win_get_buf(win))
+  if not shown or not project_of then
+    return
+  end
+  -- What was clicked is settled now: by the time it is done the window can show something else, and the
+  -- project must not be the one of the working directory then.
+  local project = project_of(shown.root)
+  local target = what < CLICK_NEW and registry:find_number(shown.root, what) or nil
   -- (after the click: Neovim is still handling the mouse)
   vim.schedule(function()
     if not api.nvim_win_is_valid(win) or not pcall(api.nvim_set_current_win, win) then
+      require("terminal.notify").warn("cannot go to the window that was clicked")
       return
     end
-    local terminal = require("terminal")
     if what == CLICK_NEW then
-      terminal.new()
+      project.new()
     elseif what == CLICK_OVERVIEW then
-      terminal.overview()
+      project.overview()
+    elseif target then
+      project.go(target)
     else
-      terminal.switch(what)
+      require("terminal.notify").warn(("no terminal %d in this project"):format(what))
     end
   end)
 end
 
 --- Follow the terminals of `terminals`. Called by every `setup()`: it replaces what the one before set.
 ---@param terminals Terminal.Registry
+---@param project fun(root: string): Terminal.Project
 ---@return nil
-function M.setup(terminals)
+function M.setup(terminals, project)
   registry = terminals
+  project_of = project
   terminals.on_change = M.later
   set_groups()
   local Autocmd = require("lib.nvim.bindings.autocmd")

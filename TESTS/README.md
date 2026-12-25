@@ -19,6 +19,7 @@ the plugin manager's folder) and exits non-zero when anything is missing or red.
 | `switch_spec.lua` | several terminals in one window: the swap and what refuses it, `new` / `next` / `prev` / `switch`, the terminal that appears when one is closed, the keys in the terminals' buffers |
 | `bar_spec.lua` | the bar: what fits into a width; the frame of every border, the winbar, the signs for new output and an ended job, clicks, the settings |
 | `overview_spec.lua` | the window of `<A-?>`: its lines, its keys, going back in the mode it came from, keys that stay with other actions |
+| `projects_spec.lua` | two projects with the same names and numbers, the working directory in the other one: the keys of the overview, clicks in the bar, names given in a terminal |
 | `tree_action_spec.lua` | the action `terminal.here` at `lib.nvim.tree.registry`: what `setup()` registers (the `tree` option, key, `false`, values that are refused), the folder a node stands for, a real terminal started there and found again |
 | `bindings_spec.lua` | keymaps, autocommands, `:Terminal` |
 | `usrcmds_help_spec.lua` | every `:Terminal` flag has a one-line description for the option float; the layout texts hold for tmux/WezTerm too, and no text names a key |

@@ -143,6 +143,8 @@ local function multiplexer(name)
   return state.backends[name], nil
 end
 
+local project_of ---@type fun(root: string): Terminal.Project (defined below)
+
 --- Set the plugin up. Safe to call again: the options are replaced, the terminals stay.
 ---@param opts Terminal.Options|nil
 ---@return nil
@@ -183,7 +185,7 @@ function M.setup(opts)
     {
       "bar",
       function()
-        require("terminal.bar").setup(state.registry)
+        require("terminal.bar").setup(state.registry, project_of)
       end,
     },
     {
@@ -646,6 +648,75 @@ local function in_use(root)
   return nil
 end
 
+---@internal
+--- Hide a terminal and say when that is refused.
+---@param handle Terminal.Handle
+---@return boolean ok
+---@return string|nil err
+local function hide_or_say(handle)
+  local hidden, err = hide_handle(handle)
+  if not hidden then
+    fail(err)
+  end
+  return hidden, err
+end
+
+---@internal
+--- The end of every toggle: focus `handle` when it is visible elsewhere, hide it when it has focus, show
+--- it when it is hidden; without one start the terminal `at` names.
+---@param handle Terminal.Handle|nil
+---@param at Terminal.Resolved
+---@param target? Terminal.Target
+---@return boolean ok
+---@return string|nil err
+local function toggle_impl(handle, at, target)
+  ---@type Terminal.OpenKnown|nil
+  local known
+  if handle then
+    local where = probe(backend_of(handle), handle)
+    if where == nil or where.visible then
+      if where and where.focused then
+        return hide_or_say(handle)
+      end
+      return focus_impl(handle)
+    end
+    known = { handle = handle, where = where }
+  end
+  local opened, err = open_impl(target, known, at)
+  return opened ~= nil, err
+end
+
+---@internal
+--- The directory a new terminal of the project `root` starts in: the one a call from here would take
+--- when that is in this project, else the project's own.
+---@param root string
+---@return string
+local function cwd_in(root)
+  local cwd, current = context.resolve(config.get("cwd"), state.deps)
+  return current == root and cwd or root
+end
+
+---@internal
+--- Toggle the terminal in use of the project `root`: hide the one the cursor is in, else bring back the
+--- one that was used last, else start the default one.
+---@param root string
+---@param target? Terminal.Target
+---@return boolean ok
+---@return string|nil err
+local function toggle_in(root, target)
+  local here = terminal_here()
+  if here and here.root == root then
+    return hide_or_say(here)
+  end
+  local name = config.get("default_name")
+  local handle = in_use(root) or find_live(root, name)
+  return toggle_impl(handle, {
+    name = handle and handle.name or name,
+    cwd = handle and handle.cwd or cwd_in(root),
+    root = root,
+  }, target)
+end
+
 --- Toggle: focus when it is visible elsewhere, hide when it has focus, show when it is hidden,
 --- create when it does not exist.
 ---
@@ -663,43 +734,15 @@ function M.toggle(target)
     fail(rerr)
     return false, rerr
   end
+  local counted = target ~= nil and (target.count or 0) ~= 0
+  if not target or not (target.name or target.dir or counted) then
+    return toggle_in(at.root, target)
+  end
   local handle
-  if not target or not (target.name or target.dir or (target.count or 0) ~= 0) then
-    local here = terminal_here()
-    if here then
-      local hidden, herr = hide_handle(here)
-      if not hidden then
-        fail(herr)
-      end
-      return hidden, herr
-    end
-    handle = in_use(at.root)
-    if handle then
-      at = { name = handle.name, cwd = handle.cwd or at.cwd, root = at.root }
-    end
-  elseif not target.name and (target.count or 0) ~= 0 and at.number then
+  if not target.name and counted and at.number then
     handle = state.registry:find_number(at.root, at.number)
   end
-  handle = handle or find_live(at.root, at.name)
-  ---@type Terminal.OpenKnown|nil
-  local known
-  if handle then
-    local b = backend_of(handle)
-    local where = probe(b, handle)
-    if where == nil or where.visible then
-      if where and where.focused then
-        local hidden, herr = hide_handle(handle)
-        if not hidden then
-          fail(herr)
-        end
-        return hidden, herr
-      end
-      return focus_impl(handle)
-    end
-    known = { handle = handle, where = where }
-  end
-  local opened, err = open_impl(target, known, at)
-  return opened ~= nil, err
+  return toggle_impl(handle or find_live(at.root, at.name), at, target)
 end
 
 ---@internal
@@ -732,22 +775,23 @@ end
 --- Go `delta` terminals on in the order of the numbers, round the ends. A pane is left out: it is no
 --- neighbour in this window. Outside of a terminal the one in use comes back first.
 ---@param delta 1|-1
+---@param root string The project
 ---@return boolean ok
 ---@return string|nil err
-local function step(delta)
-  backend()
+local function step(delta, root)
   local here = terminal_here()
-  if not here then
-    local handle = in_use(project_root())
+  if not here or here.root ~= root then
+    local handle = in_use(root)
     if handle then
       return go_to(handle)
     end
-    local opened, err = open_impl(nil, nil, nil)
+    local at = { name = config.get("default_name"), cwd = cwd_in(root), root = root }
+    local opened, err = open_impl(nil, nil, at)
     return opened ~= nil, err
   end
   local ring = vim.tbl_filter(function(h)
     return h.backend == "native" and not h.disposed
-  end, state.registry:by_number(here.root))
+  end, state.registry:by_number(root))
   for i, h in ipairs(ring) do
     if h == here then
       return go_to(ring[(i - 1 + delta) % #ring + 1])
@@ -760,14 +804,34 @@ end
 ---@return boolean ok
 ---@return string|nil err
 function M.next()
-  return step(1)
+  backend()
+  return step(1, project_root())
 end
 
 --- Go to the terminal with the previous number (before the first one the last).
 ---@return boolean ok
 ---@return string|nil err
 function M.prev()
-  return step(-1)
+  backend()
+  return step(-1, project_root())
+end
+
+---@internal
+--- `new` in the project `root`.
+---@param opts Terminal.NewOpts
+---@param root string
+---@param cwd string
+---@return Terminal.Handle|nil handle
+---@return string|nil err
+local function new_impl(opts, root, cwd)
+  local number = state.registry:free_number(root)
+  local name = opts.name or state.registry:name_for(root, number)
+  if find_live(root, name) then
+    local err = ("there is a terminal '%s' in this project already"):format(name)
+    fail(err)
+    return nil, err
+  end
+  return open_impl(opts, nil, { name = name, cwd = cwd, root = root, number = number })
 end
 
 --- Start a new terminal with the smallest free number from 2 up, without having to know one. With the
@@ -783,41 +847,24 @@ function M.new(opts)
     fail(err)
     return nil, err
   end
-  at.number = state.registry:free_number(at.root)
-  at.name = opts.name or state.registry:name_for(at.root, at.number)
-  if find_live(at.root, at.name) then
-    err = ("there is a terminal '%s' in this project already"):format(at.name)
-    fail(err)
-    return nil, err
-  end
-  return open_impl(opts, nil, at)
-end
-
---- Show the terminals of this project with their state in a small window, where a digit goes to one, `x`
---- closes one and `+` starts one. Called while it is open it closes it.
----@return boolean ok
----@return string|nil err
-function M.overview()
-  backend()
-  local root = project_root()
-  local ok, err = require("terminal.overview").toggle({
-    root = root,
-    api = M,
-    terminals = function()
-      return vim.tbl_filter(function(h)
-        return not h.disposed
-      end, state.registry:by_number(root))
-    end,
-  })
-  if not ok then
-    fail(err)
-  end
-  return ok, err
+  return new_impl(opts, at.root, at.cwd)
 end
 
 ---@internal
---- Close the terminal `at` names. Its window goes to the terminal that was used before it. Answers, does
---- not report.
+--- Close `handle`. Its window goes to the terminal that was used before it. Answers, does not report.
+---@param handle Terminal.Handle
+---@return boolean closed
+---@return string|nil err
+local function close_handle(handle)
+  local ok, err = backend_of(handle).close(handle, { successor = true })
+  if not ok then
+    return false, ("terminal '%s': %s"):format(handle.name, err or "cannot close")
+  end
+  return true, nil
+end
+
+---@internal
+--- Close the terminal `at` names. Answers, does not report.
 ---@param at Terminal.Resolved
 ---@return boolean closed
 ---@return string|nil err
@@ -826,11 +873,83 @@ local function close_impl(at)
   if not handle then
     return false, ("no terminal '%s' in this project"):format(at.name)
   end
-  local ok, err = backend_of(handle).close(handle, { successor = true })
-  if not ok then
-    return false, ("terminal '%s': %s"):format(at.name, err or "cannot close")
+  return close_handle(handle)
+end
+
+---@internal
+--- The terminals of ONE project, for what is shown to the user and acted on later: the overview and the
+--- winbar. There the cursor can be in a buffer that says nothing about the project, or the window can
+--- show something else by then, so nothing here asks where the editor is: a terminal is meant by its
+--- handle, everything else by `root`.
+---@param root string
+---@return Terminal.Project
+function project_of(root)
+  ---@param handle Terminal.Handle
+  ---@return boolean there
+  ---@return string|nil err
+  local function still_there(handle)
+    if state.registry:get(handle.id) == handle then
+      return true, nil
+    end
+    local err = ("the terminal '%s' is gone"):format(handle.name)
+    fail(err)
+    return false, err
   end
-  return true, nil
+  local self = { root = root }
+  function self.terminals()
+    return vim.tbl_filter(function(h)
+      return not h.disposed
+    end, state.registry:by_number(root))
+  end
+  function self.go(handle)
+    local there, err = still_there(handle)
+    if not there then
+      return false, err
+    end
+    return go_to(handle)
+  end
+  function self.close(handle)
+    local there, err = still_there(handle)
+    if not there then
+      return false, err
+    end
+    local closed
+    closed, err = close_handle(handle)
+    if not closed then
+      fail(err)
+    end
+    return closed, err
+  end
+  function self.new()
+    local handle, err = new_impl({}, root, cwd_in(root))
+    return handle ~= nil, err
+  end
+  function self.next()
+    return step(1, root)
+  end
+  function self.prev()
+    return step(-1, root)
+  end
+  function self.toggle()
+    return toggle_in(root)
+  end
+  function self.overview()
+    local ok, err = require("terminal.overview").toggle(self)
+    if not ok then
+      fail(err)
+    end
+    return ok, err
+  end
+  return self
+end
+
+--- Show the terminals of this project with their state in a small window, where a digit goes to one, `x`
+--- closes one and `+` starts one. Called while it is open it closes it.
+---@return boolean ok
+---@return string|nil err
+function M.overview()
+  backend()
+  return project_of(project_root()).overview()
 end
 
 --- Stop the terminal's job and remove it. Answers, does not report (like `hide`).
