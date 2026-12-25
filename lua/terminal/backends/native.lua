@@ -645,6 +645,35 @@ function M.new(registry)
   end
 
   ---@internal
+  --- Give the window away as soon as the job has ended when somebody types in it. `on_exit` comes a moment
+  --- after `TermClose`, and a key that Neovim gets in between while it is still in the ended terminal
+  --- deletes the buffer: the window would close, and the key be lost. Like this it goes to the successor.
+  --- The rest is left to `on_exit`; without a successor, or outside of terminal mode, so is all of it.
+  ---@param handle Terminal.Handle
+  ---@param closes fun(code: integer): boolean Whether `on_exit` removes the terminal
+  ---@return nil
+  local function hand_over_early(handle, closes)
+    api.nvim_create_autocmd("TermClose", {
+      buffer = handle.bufnr,
+      group = api.nvim_create_augroup("terminal.native.exit", { clear = false }),
+      nested = true,
+      desc = "terminal.nvim: the next key goes to the terminal that takes the window",
+      callback = function()
+        if
+          not handle.disposed
+          and closes(vim.v.event.status)
+          and api.nvim_get_current_buf() == handle.bufnr
+          and api.nvim_get_mode().mode == "t"
+          and not in_own_window(handle)
+        then
+          hand_over(handle)
+          handle.handed_over = true
+        end
+      end,
+    })
+  end
+
+  ---@internal
   --- Close every window that shows the terminal. Answers instead of raising: Neovim refuses in
   --- places the plugin does not control (textlock, the command-line window, 'winfixbuf').
   ---@param handle Terminal.Handle
@@ -690,16 +719,17 @@ function M.new(registry)
   --- is still reachable and `close` can be tried again; nothing is left behind that the registry
   --- does not know about.
   ---@param handle Terminal.Handle
+  ---@param handed_over? boolean Its window went to another one already: what still shows it is closed
   ---@return boolean ok
   ---@return string|nil err
-  local function dispose(handle)
+  local function dispose(handle, handed_over)
     local refusal = closing_refusal(handle)
     if refusal then
       return false, refusal
     end
     -- Set first: from here on the exit of the job must not run the `on_exit` mode.
     handle.disposed = true
-    if api.nvim_buf_is_valid(handle.bufnr) and not in_own_window(handle) then
+    if not handed_over and api.nvim_buf_is_valid(handle.bufnr) and not in_own_window(handle) then
       hand_over(handle)
     end
     local ok, err = close_windows(handle)
@@ -784,6 +814,12 @@ function M.new(registry)
     if env and next(env) == nil then
       env = nil -- `jobstart` refuses an empty Lua table here (E475: it reads as a list)
     end
+    ---@param code integer
+    ---@return boolean
+    local function closes(code)
+      local mode = spec.on_exit or "close"
+      return mode == "close" or (mode == "close_on_success" and code == 0)
+    end
     local job_opts = {
       cwd = spec.cwd,
       env = env,
@@ -791,6 +827,8 @@ function M.new(registry)
         vim.schedule(function()
           handle.exited = true
           handle.exit_code = code
+          local handed_over = handle.handed_over
+          handle.handed_over = nil
           bar.later()
           if spec.on_exit_cb then
             pcall(spec.on_exit_cb, code)
@@ -798,11 +836,10 @@ function M.new(registry)
           if handle.disposed then
             return
           end
-          local mode = spec.on_exit or "close"
-          if mode == "close" or (mode == "close_on_success" and code == 0) then
+          if closes(code) then
             -- Nobody asked, so nobody is told: a window that cannot be closed right now leaves
             -- the finished terminal registered, and `close` removes it later.
-            dispose(handle)
+            dispose(handle, handed_over)
           end
         end)
       end,
@@ -820,6 +857,7 @@ function M.new(registry)
     end
     handle.job = job
     handle.started_ns = vim.uv.hrtime()
+    hand_over_early(handle, closes)
 
     registry:add(handle)
     require("terminal.bindings.keymaps").attach(bufnr)
