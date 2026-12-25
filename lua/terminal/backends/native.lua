@@ -598,6 +598,7 @@ function M.new(registry)
     for _, h in ipairs(registry:by_use(handle.root)) do
       if
         not h.disposed
+        and not h.handed_over -- (it has ended itself, and is about to be removed)
         and h.bufnr
         and api.nvim_buf_is_valid(h.bufnr)
         and #fn.win_findbuf(h.bufnr) == 0
