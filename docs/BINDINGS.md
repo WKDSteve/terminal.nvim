@@ -79,6 +79,13 @@ twice does not double a handler.
 | `terminal.native` | `BufEnter` `WinEnter` | Note which terminal was used last. | none |
 | `terminal.native` | `WinNew` `WinClosed` | Note a change of the layout (on Windows a job is not stopped right after one). | none |
 | `terminal.native` | `BufWipeout` | Forget the handle of a native terminal whose buffer was wiped by other means (`:bwipeout`, another plugin). One autocommand for all terminals. | none: created with the native backend |
+| `terminal.native.exit` | `TermClose`, then `TermEnter` `BufEnter` | Buffer-local: the next key does not delete a terminal that has ended, and one that stays is kept out of terminal mode. | native backend |
+| `terminal.native.keep_mode` | `TermLeave` | Terminal mode goes on after a terminal ended (Neovim before 0.11.6 only). | native backend |
+| `terminal.repo_cloned` | `User ReposcopeCloned` | Add a freshly cloned repository to the status panel (reposcope.nvim). | none |
+| `terminal.sessions` | `User SessionsSavePost` `SessionsLoadPost` `SessionsRenamePost` `SessionsDeletePost` | Save, reopen, move and remove the terminal definitions beside the session (sessions.nvim). | `sessions.enable` |
+
+Without a group, buffer-local in a window of the plugin: `BufWipeout` (cheatsheet, repository
+panel) and `BufLeave` (overview) close or forget that window.
 | `terminal.usrcmds` | `CmdlineLeave` (`:` only) | Note whether the command line that is about to run starts with the range `'<,'>` (or its alias `*`); `:Terminal send selection` uses the Visual marks only then, and only when no offset follows them (`'<,'>+1` is a plain range). Nothing is stored but that yes/no, and only until the command has run. | `commands` |
 
 The `terminal.status` autocommands exist only while status export is on and at least one exporter
