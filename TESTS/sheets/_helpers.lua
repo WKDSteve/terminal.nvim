@@ -16,6 +16,13 @@ vim.env.TMUX = nil
 vim.env.TMUX_PANE = nil
 vim.env.WEZTERM_PANE = nil
 
+-- The git of a sheet (and of the terminals it opens) has nothing of the machine's git setup.
+do
+  local own = vim.fn.tempname() .. "-git"
+  vim.fn.mkdir(own, "p")
+  dofile(_G.ROOT .. "/TESTS/isolate_git.lua")(own)
+end
+
 -- The terminal's working directory is the project of the current directory: a temp directory, so what a sheet makes
 -- its shell write stays out of the repository.
 _G.DIR = vim.fs.normalize(vim.fn.tempname())

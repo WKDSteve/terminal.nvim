@@ -81,3 +81,11 @@ hundred milliseconds of a resize or of another terminal job ending. `support/job
 crashed. It is a Neovim/ConPTY timing issue; the plugin keeps clear of it where it can (a terminal
 is stopped before its windows are closed, see `docs/architecture.md`), and `native_spec.lua` has a
 case for the one order that does crash (a running terminal in two windows).
+
+## The data of the machine
+
+`minimal_init.lua` loads `isolate.lua`: a spec sees none of the variables that name data, git has none of its
+pointers and reads no global or system config, the home folder is an empty one on Windows, and `stdpath()` points
+into a throwaway folder outside a child editor of testing.nvim. `isolation_spec.lua` proves it with a decoy folder.
+
+The test sheets load `isolate_git.lua` themselves (`sheets/_helpers.lua`); `sheet_git_spec.lua` proves it.
