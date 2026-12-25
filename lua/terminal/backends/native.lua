@@ -282,6 +282,41 @@ local function settle_mode(handle, start_insert)
   end
 end
 
+---@internal
+--- What Neovim calls its handler that deletes the buffer of a terminal after a clean exit, when the argv is
+--- the 'shell' option (`:help default-autocmds`), and what is added once the handler leaves ours alone.
+local DEFAULT_CLOSE =
+  "Automatically close terminal buffers when started with no arguments and exiting without an error"
+local NOT_OURS = " (not those of terminal.nvim)"
+
+---@internal
+--- Keep that handler away from the terminals of this plugin: it runs before their `on_exit`, so the window
+--- would close instead of going to the terminal used before, and `on_exit = "keep"` would keep nothing.
+--- For every other terminal the handler does what it did. Without it (the user removed the group) there is
+--- nothing to do, and one that was replaced already is not found again. Only a `shell` given as a list can be
+--- the 'shell' option (compared with its program as a whole path): Neovim starts a string as an argument of
+--- the shell.
+---@return nil
+local function spare_own_terminals()
+  local ok, found = pcall(api.nvim_get_autocmds, { group = "nvim.terminal", event = "TermClose" })
+  for _, autocmd in ipairs(ok and found or {}) do
+    local close = autocmd.callback
+    if autocmd.desc == DEFAULT_CLOSE and type(close) == "function" then
+      api.nvim_del_autocmd(autocmd.id)
+      api.nvim_create_autocmd("TermClose", {
+        group = autocmd.group,
+        nested = true,
+        desc = DEFAULT_CLOSE .. NOT_OURS,
+        callback = function(args)
+          if vim.b[args.buf][context.BUFFER_VAR] == nil then
+            close(args)
+          end
+        end,
+      })
+    end
+  end
+end
+
 local ON_KEY = api.nvim_create_namespace("terminal.native.keep_mode")
 
 ---@internal
@@ -808,6 +843,9 @@ function M.new(registry)
       end,
     }
 
+    if type(cmd) == "table" then
+      spare_own_terminals()
+    end
     job_opts.term = true
     local ok, res = pcall(fn.jobstart, cmd, job_opts)
     local job = ok and res or -1

@@ -73,6 +73,9 @@ the window stays open where it is, nothing flickers and the other terminal keeps
   before it appears there, and the last one closes the window. Nothing comes up when the closed one
   was hidden, when the others are on the screen already, after `pin`, and when a `run` with `direct`
   that opened its own window ends.
+- That is the same for a `shell` given as a list. Neovim itself closes a terminal that ran just the
+  'shell' option (`:help default-autocmds`); it still does so for `:terminal`, not for the terminals of
+  this plugin.
 - The mode stays when another one appears like that: terminal mode goes on, normal mode does too.
 - A pane of tmux or WezTerm cannot be shown in a Neovim window: its number gives it the focus, and
   `next` / `prev` leave it out.
