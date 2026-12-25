@@ -174,8 +174,11 @@ return {
       vim.api.nvim_chan_send(_G.term("job").job, "exit\r")]],
     },
     { wait = [[_G.ended == 1 and #_G.held == 1]], timeout = 8000 },
-    { input = "echo on>typed.txt<CR>" },
-    { wait = [[_G.lines("typed.txt") == "on"]], timeout = 8000 },
+    {
+      input = "echo later>>typed.txt<CR>",
+      note = "(`echo on` is a command of its own in cmd.exe)",
+    },
+    { wait = [[_G.lines("typed.txt") == "later"]], timeout = 8000 },
     { lua = [[_G.release() vim.wait(200)]] },
     {
       expect = [[_G.on("main") and _G.mode() == "t" and _G.kept("job")]],
