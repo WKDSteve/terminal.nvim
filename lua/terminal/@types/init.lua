@@ -90,11 +90,51 @@
 ---@class Terminal.RunConfig
 ---@field name string Name of the terminal `run`/`send` use when none is given.
 
+--- The signs in the bar.
+---@class Terminal.TabSymbols
+---@field active_left string
+---@field active_right string
+---@field output string
+---@field exited string
+---@field pane string
+---@field new string
+---@field left string
+---@field right string
+---@field ellipsis string
+
+---@class Terminal.TabsConfig
+---@field enable boolean
+---@field float boolean In the frame of a float.
+---@field winbar boolean In the winbar of a split, vsplit or tab.
+---@field show_name boolean
+---@field show_hints boolean
+---@field symbols Terminal.TabSymbols
+
+--- One terminal in the bar.
+---@class Terminal.BarTab
+---@field number integer
+---@field active? boolean
+---@field state? "exited"|"output"|"pane"
+
+---@class Terminal.BarPart
+---@field text string
+---@field kind string "fill", "gap", "name", "number", "active", "output", "exited", "pane" or "hint"
+---@field number? integer What a click on it means
+
+---@class Terminal.BarTextOpts
+---@field width integer
+---@field fill string One cell: the line of the frame, or a blank
+---@field name? string
+---@field tabs Terminal.BarTab[] In the order of their numbers
+---@field hints? Terminal.BarPart[]
+---@field symbols Terminal.TabSymbols
+
 ---@class Terminal.Config
 ---@field backend Terminal.BackendName
 ---@field layout Terminal.Layout
 ---@field float Terminal.FloatConfig
 ---@field split Terminal.SplitConfig
+---@field tabs Terminal.TabsConfig
 ---@field cwd Terminal.CwdMode
 ---@field shell string|string[] `""` = the 'shell' option.
 ---@field env table<string, string>
@@ -385,6 +425,9 @@
 ---@field pane? string Multiplexer backends only: the pane id.
 ---@field layout Terminal.Layout
 ---@field exited? boolean
+---@field unseen? boolean Native backend only: it printed something since it was last on the screen.
+---@field away? { grace: integer, blank: boolean } Native backend only, while it is in no window: until when output does not count as new, and whether it had shown nothing yet.
+---@field watched? boolean Native backend only: somebody listens for that.
 ---@field exit_code? integer
 ---@field disposed? boolean Set once the terminal was removed on purpose.
 ---@field cmd? string|string[] The command it was started with (nil: the shell). Used by `pin`.

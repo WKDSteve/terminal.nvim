@@ -6,6 +6,7 @@
 --- that is not per backend is the `BufWipeout` watcher: it is a named autocommand group, so it
 --- is bound to the registry of the backend created last.
 
+local bar = require("terminal.bar")
 local context = require("terminal.core.context")
 local layout_math = require("terminal.core.layout")
 local registry_mod = require("terminal.core.registry")
@@ -390,6 +391,9 @@ function M.new(registry)
     layout_changed_at = vim.uv.hrtime()
   end
 
+  -- A winbar takes a line from the terminal below it: the same for its ConPTY.
+  bar.on_resize = layout_changed
+
   -- Any window counts, not only this backend's own: the window of an `adopt` view or of another
   -- plugin resizes the ConPTY of a running terminal just the same.
   Autocmd.create({ "WinNew", "WinClosed" }, layout_changed, {
@@ -491,7 +495,7 @@ function M.new(registry)
   ---@internal
   --- Show `handle` in `win` in place of the terminal that is there: the window stays, nothing is
   --- opened or closed. Neovim hands window options from a buffer's last window to its next one, so what
-  --- belongs to this window ('winblend') is put back and the configured options are set again. A float
+  --- belongs to this window ('winblend', a winbar) is put back and the configured options are set again. A float
   --- takes the title of the terminal, and its size when that is not the one of the terminal before
   --- (`run` with `float`); otherwise it stays where the user may have moved it.
   ---
@@ -503,6 +507,7 @@ function M.new(registry)
   local function put_in_window(win, handle)
     local before = registry:find_by_buf(api.nvim_win_get_buf(win))
     local blend = vim.wo[win].winblend
+    local winbar = api.nvim_get_option_value("winbar", { win = win, scope = "local" })
     local used = handle.used
     local ok, err = pcall(api.nvim_win_set_buf, win, handle.bufnr)
     if not ok then
@@ -514,6 +519,7 @@ function M.new(registry)
       handle.used = used -- (it was not used, it is only shown)
     end
     vim.w[win].terminal_nvim_switched = true
+    pcall(api.nvim_set_option_value, "winbar", winbar, { win = win, scope = "local" })
     api.nvim_win_call(win, function()
       require("terminal.core.window_options").set(require("terminal.config").get("window_options"))
     end)
@@ -570,6 +576,7 @@ function M.new(registry)
       return
     end
     if put_in_window(nearest_window(wins), heir) then
+      bar.refresh()
       settle_mode(heir, require("terminal.config").get("start_insert"))
     end
   end
@@ -738,6 +745,7 @@ function M.new(registry)
         vim.schedule(function()
           handle.exited = true
           handle.exit_code = code
+          bar.later()
           if spec.on_exit_cb then
             pcall(spec.on_exit_cb, code)
           end
@@ -772,6 +780,7 @@ function M.new(registry)
     if spec.focus ~= false then
       registry:touch(handle)
     end
+    bar.refresh()
     settle_mode(handle, spec.start_insert)
     return handle, nil
   end
@@ -844,6 +853,7 @@ function M.new(registry)
     if spec.window then
       local ok, serr = put_in_window(spec.window, handle)
       if ok then
+        bar.refresh()
         settle_mode(handle, spec.start_insert)
       end
       return ok, serr
@@ -868,6 +878,7 @@ function M.new(registry)
       end)
     end
     handle.layout = spec.layout
+    bar.refresh()
     settle_mode(handle, spec.start_insert)
     return true, nil
   end

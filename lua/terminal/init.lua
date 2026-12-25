@@ -181,6 +181,12 @@ function M.setup(opts)
   local steps = {
     { "bindings", require("terminal.bindings").setup },
     {
+      "bar",
+      function()
+        require("terminal.bar").setup(state.registry)
+      end,
+    },
+    {
       "status",
       function()
         require("terminal.status").setup(config.get_all(), env)

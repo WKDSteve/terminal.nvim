@@ -67,6 +67,9 @@ twice does not double a handler.
 | `terminal.status` | `UIEnter` | Send the status to a newly attached UI; what was sent to an earlier one is not held back. | `status.enable` |
 | `terminal.status` | `VimLeavePre` | Clear the published status (pane options, user variables). | `status.enable` |
 | `terminal.status` | `VimEnter` (once) | First publication, only when `setup()` ran before Neovim had started; otherwise it is published at once. | `status.enable` |
+| `terminal.bar` | `BufWinEnter` `BufWinLeave` `WinClosed` `WinResized` `VimResized` | Bring the [bar](commands.md#the-bar) of the terminal windows up to date. | `tabs` |
+| `terminal.native` | `BufEnter` `WinEnter` | Note which terminal was used last. | none |
+| `terminal.native` | `WinNew` `WinClosed` | Note a change of the layout (on Windows a job is not stopped right after one). | none |
 | `terminal.native` | `BufWipeout` | Forget the handle of a native terminal whose buffer was wiped by other means (`:bwipeout`, another plugin). One autocommand for all terminals. | none: created with the native backend |
 | `terminal.usrcmds` | `CmdlineLeave` (`:` only) | Note whether the command line that is about to run starts with the range `'<,'>` (or its alias `*`); `:Terminal send selection` uses the Visual marks only then, and only when no offset follows them (`'<,'>+1` is a plain range). Nothing is stored but that yes/no, and only until the command has run. | `commands` |
 

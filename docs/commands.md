@@ -80,6 +80,38 @@ The keys exist only in the terminals of this plugin. There they take `<A-n>`, `<
 digit from the shell (bash and zsh: history search, a count for the next command);
 `keymaps = { next = false, prev = false, ["goto"] = false }` gives them back.
 
+## The bar
+
+Every terminal window says which terminals the project has:
+
+```
+╭─ api ────────────────────────── 1  [2]  3*  4x  + ─╮
+```
+
+| Sign | Means |
+|---|---|
+| `[2]` | the terminal in this window |
+| `3*` | printed something since you left it; gone once it is on the screen again |
+| `4x` | its job has ended and the terminal stayed (`on_exit = "keep"`, `run` with `direct`) |
+| `5^` | a pane of tmux or WezTerm ([Pin and adopt](#pin-and-adopt)) |
+| `+` | `<A-+>` starts another one |
+
+A float has it in its frame, a split, vsplit or tab in the winbar, where the numbers and the `+` can
+be clicked (Neovim reports no clicks in a frame). A float whose frame has no line at the top
+(`border = "none"` or `"shadow"`) has it in its winbar too. A single terminal shows `1  +`.
+
+In a narrow window the `+` goes first, then the name is shortened, then the numbers far from the
+active one (`‹ 4 [5] 6* ›`), and at last only `[5]` is left.
+
+What a terminal still had to draw in the tenth of a second after you left it does not count as new, and
+neither does the first prompt of a shell that nobody has seen yet. A program that redraws by itself
+(a clock, `top`) prints all the time and gets its `*` at once.
+
+A window with a winbar of its own keeps it. Signs, parts and the whole bar are set under `tabs`
+([configuration.md](configuration.md)); the colours are the highlight groups `TerminalBarName`,
+`TerminalBarNumber`, `TerminalBarActive`, `TerminalBarOutput`, `TerminalBarExited`,
+`TerminalBarPane` and `TerminalBarHint`, linked to groups every colour scheme has.
+
 ## Pin and adopt
 
 `pin` takes `--layout=` like `open`; the default is `vsplit` (a pane to the right), and `float` also gives a pane to the right.
