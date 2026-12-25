@@ -282,6 +282,50 @@ local function settle_mode(handle, start_insert)
   end
 end
 
+local ON_KEY = api.nvim_create_namespace("terminal.native.keep_mode")
+
+---@internal
+--- Go on in terminal mode when the buffer of a terminal is deleted; called right before that. Before 0.11.6 Neovim leaves that mode
+--- when the terminal it was typing in is deleted by an event (`on_exit` is one), also when the window
+--- shows another terminal by then; a `startinsert` given before that is dropped. So it is given after the
+--- mode was left. The next key ends the wait: what leaves the mode from then on is the user.
+---@return nil
+local function keep_terminal_mode()
+  local buf = api.nvim_get_current_buf()
+  if
+    fn.has("nvim-0.11.6") == 1
+    or vim.bo[buf].buftype ~= "terminal"
+    or api.nvim_get_mode().mode ~= "t"
+  then
+    return
+  end
+  local win = api.nvim_get_current_win()
+  local group = api.nvim_create_augroup("terminal.native.keep_mode", { clear = true })
+  local function done()
+    vim.on_key(nil, ON_KEY)
+    api.nvim_clear_autocmds({ group = group })
+  end
+  vim.on_key(done, ON_KEY)
+  api.nvim_create_autocmd("TermLeave", {
+    group = group,
+    desc = "terminal.nvim: terminal mode goes on after a terminal ended (Neovim before 0.11.6)",
+    callback = function()
+      done()
+      vim.schedule(function()
+        -- (the user can be elsewhere by now, or this one has ended as well: a key would delete it)
+        if
+          api.nvim_get_current_win() == win
+          and api.nvim_get_current_buf() == buf
+          and api.nvim_get_mode().mode == "nt"
+          and fn.jobwait({ vim.bo[buf].channel }, 0)[1] == -1
+        then
+          vim.cmd("startinsert")
+        end
+      end)
+    end,
+  })
+end
+
 ---@internal
 --- Open a window for `bufnr` according to `spec.layout`; the window becomes the current one.
 ---@param bufnr integer
@@ -577,7 +621,8 @@ function M.new(registry)
     end
     if put_in_window(nearest_window(wins), heir) then
       bar.refresh()
-      settle_mode(heir, require("terminal.config").get("start_insert"))
+      -- (nobody asked for this terminal: the mode stays the one the user is in)
+      settle_mode(heir, false)
     end
   end
 
@@ -629,6 +674,7 @@ function M.new(registry)
   local function remove_buffer(handle)
     local bufnr = handle.bufnr
     if bufnr and api.nvim_buf_is_valid(bufnr) then
+      keep_terminal_mode()
       local deleted, derr = pcall(api.nvim_buf_delete, bufnr, { force = true })
       if not deleted and api.nvim_buf_is_valid(bufnr) then
         return false, ("cannot delete the buffer: %s"):format(tostring(derr))
