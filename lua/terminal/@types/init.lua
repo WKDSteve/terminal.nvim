@@ -446,6 +446,7 @@
 ---@field watched? boolean Native backend only: somebody listens for that.
 ---@field exit_code? integer
 ---@field disposed? boolean Set once the terminal was removed on purpose.
+---@field handed_over? boolean Its window went to another terminal already, its `on_exit` is still to come.
 ---@field cmd? string|string[] The command it was started with (nil: the shell). Used by `pin`.
 ---@field cwd? string The directory it was started in. Used by `pin`.
 ---@field session? boolean `false`: started by `run` with `session = false`, left out of a saved session (native backend only).
