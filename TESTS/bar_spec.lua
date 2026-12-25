@@ -411,6 +411,8 @@ describe("terminal.bar", function()
       local wezterm = require("terminal.backends.wezterm")
       local saved = { wezterm.default_runner, wezterm.available }
       wezterm.default_runner = fakes.wezterm()
+      -- A stand-in; the original is restored below.
+      ---@diagnostic disable-next-line: duplicate-set-field
       wezterm.available = function()
         return true, nil
       end
