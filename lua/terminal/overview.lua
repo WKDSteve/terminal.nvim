@@ -181,13 +181,31 @@ local function geometry(width, height)
 end
 
 ---@internal
---- Draw it again: what the terminals do goes on while it is open.
+--- The line a terminal is on.
+---@param state Terminal.OverviewState
+---@param h Terminal.Handle|nil
+---@return integer|nil
+local function line_of(state, h)
+  for line, other in ipairs(state.rows) do
+    if other == h then
+      return line
+    end
+  end
+  return nil
+end
+
+---@internal
+--- Draw it again: what the terminals do goes on while it is open. The cursor stays on its terminal, not
+--- on its line; when that one has gone, or it was on none, it is on the blank line below them, so that
+--- `x` never means one that moved up.
 ---@return nil
 local function render()
   local state = open
   if not state or not api.nvim_buf_is_valid(state.buf) or not api.nvim_win_is_valid(state.win) then
     return
   end
+  local cursor = api.nvim_win_get_cursor(state.win)[1]
+  local on = state.rows[cursor]
   local handles = state.host.terminals()
   local origin = api.nvim_win_is_valid(state.origin) and api.nvim_win_get_buf(state.origin) or nil
   local lines, rows = M.lines(handles, origin)
@@ -217,6 +235,9 @@ local function render()
     )
   end
   pcall(api.nvim_win_set_config, state.win, geometry(width, #lines))
+  if on or cursor <= #rows then
+    api.nvim_win_set_cursor(state.win, { line_of(state, on) or #rows + 1, 0 })
+  end
 end
 
 ---@internal
@@ -301,17 +322,21 @@ local function close_one()
   if not h or not state then
     return
   end
+  local line = api.nvim_win_get_cursor(state.win)[1]
+  local neighbour = state.rows[line + 1] or state.rows[line - 1]
   -- The handle, not its name: the cursor is in a buffer without a project here.
-  state.host.close(h)
+  local closed = state.host.close(h)
   local left = #state.host.terminals()
   if left == 0 then
     M.close()
     return
   end
   render()
-  -- (the last line went: the next `x` means the one above it)
-  local line = api.nvim_win_get_cursor(state.win)[1]
-  api.nvim_win_set_cursor(state.win, { math.min(line, left), 0 })
+  -- (the next `x` means the one below it, or above it when the last line went)
+  local next_line = closed and line_of(state, neighbour)
+  if next_line then
+    api.nvim_win_set_cursor(state.win, { next_line, 0 })
+  end
 end
 
 ---@internal
@@ -406,6 +431,7 @@ function M.toggle(host)
   set_keys(buf)
   render()
   local shown = api.nvim_win_get_buf(origin)
+  api.nvim_win_set_cursor(win, { 1, 0 })
   for line, h in pairs(open.rows) do
     if h.bufnr == shown then
       api.nvim_win_set_cursor(win, { line, 0 })
