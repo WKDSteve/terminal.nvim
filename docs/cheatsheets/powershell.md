@@ -102,7 +102,7 @@ Windows PowerShell 5.1 and PowerShell 7 (`pwsh`); a line says so where 7 is need
 | `<Up>` `<Down>` | walk through the history |
 | `(Get-PSReadLineOption).HistorySavePath` | the file that keeps the history across sessions |
 | `<C-Left>` `<C-Right>` | move by word |
-| `<Esc>` | clear the line |
+| `<Esc>` | clear the line (in terminal.nvim `<Esc>` leaves terminal mode instead, unless `keymaps.normal_mode` is changed) |
 | `<F2>` | choose from a list of completions (PSReadLine, 7.2+) |
 
 ## Useful shortcuts

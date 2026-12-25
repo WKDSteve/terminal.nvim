@@ -47,7 +47,7 @@ keys of `toggle`, `new`, `next`, `prev` and `overview`.
 ## Commands
 
 One command, created unless `commands = false`; see [commands.md](commands.md): bare `:Terminal`
-toggles the terminal in use, and `:Terminal` with `toggle open new next prev overview hide close pin adopt output list cheat send run`
+toggles the terminal in use, and `:Terminal` with `toggle open new next prev overview hide close pin adopt output list repos cheat send run`
 does the rest.
 
 `<Tab>` completes the terminal name from the terminals that are open in this project (read when
