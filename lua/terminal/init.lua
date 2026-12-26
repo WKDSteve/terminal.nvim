@@ -642,14 +642,17 @@ local function go_to(handle)
 end
 
 ---@internal
---- What `toggle` is about when the caller names nothing: the terminal the cursor is in, else the one
---- of this project that was used last, else the default terminal (nil here). One whose job has ended
---- is not picked: the key would come back to it for ever, and `open` starts a new shell in its place.
+--- What `toggle`, `next` and `prev` are about outside of the terminals: the one of this project that was
+--- used last; when none has had the focus yet (a restored session, `focus = false`) the one with the
+--- lowest number; nil when the project has none (the default terminal is started then). One whose job
+--- has ended is not picked: the key would come back to it for ever, and `open` starts a new shell in its
+--- place.
 ---@param root string
 ---@return Terminal.Handle|nil
 local function in_use(root)
+  -- (`by_use`: the used ones by when, then the others by their number)
   for _, h in ipairs(state.registry:by_use(root)) do
-    if h.used and not h.exited and not h.disposed then
+    if not h.exited and not h.disposed then
       return h
     end
   end
@@ -705,8 +708,8 @@ local function cwd_in(root)
 end
 
 ---@internal
---- Toggle the terminal in use of the project `root`: hide the one the cursor is in, else bring back the
---- one that was used last, else start the default one.
+--- Toggle the terminal in use of the project `root`: hide the one the cursor is in, else bring back
+--- `in_use`, else start the default one.
 ---@param root string
 ---@param target? Terminal.Target
 ---@return boolean ok
@@ -716,10 +719,9 @@ local function toggle_in(root, target)
   if here and here.root == root then
     return hide_or_say(here)
   end
-  local name = config.get("default_name")
-  local handle = in_use(root) or find_live(root, name)
+  local handle = in_use(root)
   return toggle_impl(handle, {
-    name = handle and handle.name or name,
+    name = handle and handle.name or config.get("default_name"),
     cwd = handle and handle.cwd or cwd_in(root),
     root = root,
   }, target)
@@ -729,9 +731,10 @@ end
 --- create when it does not exist.
 ---
 --- Without a name, a count and a directory it is about the terminal in use: with the cursor in a
---- terminal that one is hidden, elsewhere the one of this project that was used last comes back (the
---- default terminal when there is none). A count means the terminal with that number, also when its
---- job has ended: its output is shown, no shell takes its place.
+--- terminal that one is hidden, elsewhere the one of this project that was used last comes back (when
+--- none has been used yet the running one with the lowest number, when none runs the default terminal
+--- is started). A count means the terminal with that number, also when its job has ended: its output is
+--- shown, no shell takes its place.
 ---@param target Terminal.Target|nil
 ---@return boolean ok
 ---@return string|nil err
@@ -781,7 +784,7 @@ end
 
 ---@internal
 --- Go `delta` terminals on in the order of the numbers, round the ends. A pane is left out: it is no
---- neighbour in this window. Outside of a terminal the one in use comes back first.
+--- neighbour in this window. Outside of a terminal the one in use comes back first (`in_use`).
 ---@param delta 1|-1
 ---@param root string The project
 ---@return boolean ok

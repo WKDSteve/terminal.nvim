@@ -394,10 +394,25 @@ describe("terminal (facade)", function()
       assert.equals(0, starts)
     end)
 
-    it("toggle outside starts main when no terminal of this project had the focus", function()
-      terminal.open({ name = "api", focus = false })
-      vim.cmd("silent! only")
+    it("toggle outside takes a running terminal when none has had the focus yet", function()
+      local api = terminal.open({ name = "api", focus = false, layout = "split" })
+      terminal.open({ name = "job", focus = false, layout = "split" })
+      jobs.settle()
       terminal.hide({ name = "api" })
+      terminal.hide({ name = "job" })
+      terminal.toggle()
+      assert.equals(api.bufnr, vim.api.nvim_get_current_buf(), "the one with the lowest number")
+      assert.equals(2, #terminal.list(), "no main beside them")
+    end)
+
+    it("toggle outside starts main when the only unused terminal has ended", function()
+      local _, _, job = terminal.run(
+        jobs.exit_with(3),
+        { direct = true, name = "job", focus = false, layout = "split" }
+      )
+      assert.is_true(jobs.wait(function()
+        return job.exited == true
+      end))
       terminal.toggle()
       assert.equals("main", terminal.list()[2].name)
       assert.equals(terminal.list()[2].bufnr, vim.api.nvim_get_current_buf())
