@@ -10,8 +10,8 @@ One compound command, `:Terminal <action> [args] [flags]`, with `<Tab>` completi
 | `:Terminal new [--layout=] [--dir=]` | Start a terminal with the next free number, like `<A-+>` (see [Switching in one window](#switching-in-one-window)). |
 | `:Terminal next`, `:Terminal prev` | Go to the terminal with the next / previous number, like `<A-n>` / `<A-p>`. |
 | `:Terminal overview` | The project's terminals with their state in a small window, like `<A-?>` (see [The overview](#the-overview)). |
-| `:Terminal hide [name]` | Close the window; the job keeps running. |
-| `:Terminal close [name]` | Stop the job and remove the terminal. The one used before it appears in the same window; with the last one the window closes. |
+| `:Terminal hide [name]` | Close the window; the job keeps running. Without a name: the terminal you are in, else `main`. |
+| `:Terminal close [name]` | Stop the job and remove the terminal. The one used before it appears in the same window; with the last one the window closes. Without a name: the terminal you are in, else `main`. |
 | `:Terminal pin [name] [--backend=tmux\|wezterm] [--layout=]` | Restart a native terminal as a pane of tmux/WezTerm so it outlives Neovim (see below). |
 | `:Terminal adopt [name]` | Show a tmux/WezTerm terminal's screen in a read-only buffer. |
 | `:Terminal output [name]` | Open what a native terminal printed, also after its command ended, in the reading copy of casedesk.nvim (`:Log view`: filter, jumps, spotlights). Needs casedesk.nvim; without it the command says so. |
@@ -51,8 +51,9 @@ it. A saved session keeps the numbers.
   hides exactly that one, elsewhere it brings back the one of this project that had the cursor last.
   When none has had it yet (after a restored session, or with `focus = false`), it takes the running one
   with the lowest number, and it starts `main` when none runs. `next` and `prev` outside of a terminal
-  pick the same way. Every other function without a name (`open`, `send`, `run`, `hide`, `close`) means
-  the same terminal as before, so scripts do not change.
+  pick the same way. The commands `:Terminal hide` and `close` without a name mean the terminal you are in, and
+  `main` elsewhere. The functions (`open`, `send`, `run`, `hide`, `close`) without a name mean `main` or
+  the run terminal as before, so scripts do not change.
 - With the cursor in a terminal, that terminal's project is the one a call is about, also after `:cd`
   into another.
 

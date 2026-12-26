@@ -52,7 +52,9 @@ docs/backends.md, docs/status.md and docs/navigation.md.
                                 digit goes to one, x closes one, + starts one.
 :Terminal hide [name]           Close the window, keep the job.
 :Terminal close [name]          Stop the job and remove the terminal. The one
-                                used before it takes its window.
+                                used before it takes its window. hide and
+                                close without a name: the terminal you are in,
+                                else "main".
 :Terminal pin [name] [--backend=] [--layout=]
                                 Restart a native terminal as a tmux/WezTerm
                                 pane so it outlives Neovim. Not a transfer:

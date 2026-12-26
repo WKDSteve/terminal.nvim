@@ -194,6 +194,19 @@ local function target_of(ctx)
 end
 
 ---@internal
+--- `hide` and `close` without a name in a terminal mean that terminal; elsewhere the default one, as
+--- the API does.
+---@param ctx table
+---@return Terminal.Target
+local function target_here(ctx)
+  local target = target_of(ctx)
+  if target.name == nil and target.count == nil and target.dir == nil then
+    target.name = require("terminal").name_here()
+  end
+  return target
+end
+
+---@internal
 --- Whether the command line that is running right now has the Visual marks as its range
 --- (`'<,'>...`, with modifiers such as `silent` in front of it).
 ---
@@ -546,9 +559,9 @@ function M.setup()
       {
         path = { "hide" },
         args = LIVE_NAME_ARG,
-        desc = "Hide a terminal's window; its job keeps running",
+        desc = "Hide a terminal's window (without a name: the one you are in, else main)",
         run = function(ctx)
-          local ok, err = terminal.hide(target_of(ctx))
+          local ok, err = terminal.hide(target_here(ctx))
           if not ok then
             notify.warn(err or "cannot hide")
           end
@@ -557,9 +570,9 @@ function M.setup()
       {
         path = { "close" },
         args = LIVE_NAME_ARG,
-        desc = "Stop a terminal's job and remove it",
+        desc = "Stop a terminal's job and remove it (without a name: the one you are in, else main)",
         run = function(ctx)
-          local ok, err = terminal.close(target_of(ctx))
+          local ok, err = terminal.close(target_here(ctx))
           if not ok then
             notify.warn(err or "cannot close")
           end

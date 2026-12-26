@@ -341,6 +341,25 @@ describe("terminal bindings", function()
       assert.equals(0, #terminal.list())
     end)
 
+    it(
+      "hide and close without a name mean the terminal the cursor is in, else the default",
+      function()
+        terminal.setup({ shell = jobs.sleeper(), start_insert = false })
+        terminal.open({ focus = false })
+        terminal.open({ name = "build" })
+        vim.cmd("Terminal hide")
+        assert.equals(0, #vim.fn.win_findbuf(terminal.list()[2].bufnr))
+        jobs.settle()
+        terminal.open({ name = "build" })
+        vim.cmd("Terminal close")
+        assert.same({ "main" }, terminal.names())
+        jobs.settle()
+        vim.cmd("enew")
+        vim.cmd("Terminal close")
+        assert.same({}, terminal.names())
+      end
+    )
+
     it("a number is the terminal with that number, unless one is called like it", function()
       terminal.setup({ shell = jobs.sleeper(), start_insert = false })
       terminal.open({ name = "api", focus = false })

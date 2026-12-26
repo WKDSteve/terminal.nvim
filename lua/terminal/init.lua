@@ -357,6 +357,14 @@ local function terminal_here()
   return state.registry:find_by_buf(vim.api.nvim_get_current_buf())
 end
 
+--- The name of the terminal the cursor is in, nil when it is in none. `:Terminal hide` and `close`
+--- without a name mean that one.
+---@return string|nil
+function M.name_here()
+  local here = terminal_here()
+  return here and here.name or nil
+end
+
 ---@internal
 --- The window a call switches in: with the cursor in a terminal another one of its project takes that
 --- one's place. nil: it gets a window of its own, because the cursor is elsewhere, the caller names a
