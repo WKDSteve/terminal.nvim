@@ -39,7 +39,7 @@ your shell so a file name with a space or a `$(...)` stays data.
 
 ```
 <A-h>         toggle the terminal       3<A-h>  toggle terminal 3 (1 is main)
-<A-+>         a new one in this window  <A-n> <A-p> <A-1>..<A-9>  switch (inside a terminal)
+<A-+>         a new one, anywhere       <A-n> <A-p> <A-1>..<A-9>  switch (inside a terminal)
 <A-?>         the project's terminals and what they do
 :Terminal run --direct make test       run a command as the job; the window stays after it ends
 :Terminal send selection --exec        type the selection into the terminal and press Enter
@@ -48,12 +48,16 @@ your shell so a file name with a space or a `$(...)` stays data.
 Every terminal has a number in its project: `main` is 1, the others count from 2. **Changed:**
 `1<A-h>` is `main` now; earlier versions opened a separate terminal called "1" beside it. `<A-h>`
 without a number hides the terminal you are in, and elsewhere brings back the one you used last
-([numbers](docs/commands.md#numbers)). The frame of the window (a split: its winbar) shows them all, with
+(none used yet, say after a restored session: the running one with the lowest number;
+[numbers](docs/commands.md#numbers)). The frame of the window (a split: its winbar) shows them all, with
 `*` for new output and `x` for one that has ended:
 
 ```
 ╭─ api ──────────────────────── 1  [2]  3*  4x  + ? ─╮
 ```
+
+This bar is set with the option `tabs`: `tabs = { enable = false }` switches it off, `float` and
+`winbar` one of its two places, `symbols` changes the signs ([all options](docs/configuration.md)).
 
 When a shell ends, the terminal used before it takes its window. One exception: if the option `shell` is a
 list and its program, as a full path, equals Neovim's 'shell' option, Neovim closes the terminal itself

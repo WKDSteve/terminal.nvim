@@ -16,7 +16,7 @@ more. How to use the command is in [commands.md](commands.md).
 | **Terminal** | A shell or command with a name, belonging to one project (the git root). It keeps running while hidden. | [commands.md](commands.md) |
 | **Default terminal, run terminal** | `main` is the first terminal of a project and what a call without a name means (`default_name`); `run` is where `:Terminal run` types (`run.name`). | [commands.md](commands.md) |
 | **Number** | Every terminal has one in its project: `main` is 1, the others get the smallest free number from 2 up and keep it until they are closed. `3<A-h>` is the terminal with number 3, whatever its name. | [commands.md](commands.md#numbers) |
-| **Terminal in use** | The one the cursor is in, else the one of this project that had the cursor last. `<A-h>` is about it. | [commands.md](commands.md#numbers) |
+| **Terminal in use** | The one the cursor is in, else the one of this project that had the cursor last (none yet: the running one with the lowest number). `<A-h>` is about it. | [commands.md](commands.md#numbers) |
 | **Switch** | Another terminal of the project takes the place of the one in this window; the window stays. | [commands.md](commands.md#switching-in-one-window) |
 | **Bar** | The line in a terminal's frame or winbar: its name and the numbers of the project's terminals, `*` for new output, `x` for ended. | [commands.md](commands.md#the-bar) |
 | **Overview** | `<A-?>`: the project's terminals with number, state and command; a digit goes to one. | [commands.md](commands.md#the-overview) |

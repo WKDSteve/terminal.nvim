@@ -33,7 +33,9 @@ docs/backends.md, docs/status.md and docs/navigation.md.
 2. COMMANDS                                                 *terminal-commands*
 
                                                                    *:Terminal*
-:Terminal                       Toggle the terminal in use (like the key).
+:Terminal                       Toggle the terminal in use (like the key): the
+                                one the cursor is in, else the one used last,
+                                else the running one with the lowest number.
 :Terminal toggle [name] [--layout=] [--dir=]
                                 Focus / hide / show / create.
 :Terminal open [name] [--layout=] [--dir=]
@@ -186,6 +188,8 @@ Text typed without Enter fires nothing. See docs/BINDINGS.md.
   copy_buffer      terminal           <C-S-c> copy the whole terminal
                                       buffer to the clipboard
   cheatsheet       normal, terminal   (off) open the cheatsheet of the shell
+  <A-+>            normal             a new terminal (new, below); a map that
+                                      is on the key already stays
 
 In the terminals of this plugin only, normal and terminal mode:
 

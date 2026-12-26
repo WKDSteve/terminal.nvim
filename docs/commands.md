@@ -48,9 +48,11 @@ it. A saved session keeps the numbers.
 - **`1<A-h>` is `main`.** Earlier versions opened a separate terminal called "1" beside it. One that
   comes from an old session (or `open({ name = "1" })`) keeps its name and gets a free number.
 - `<A-h>` without a count (`:Terminal`, `toggle()`) is about the terminal **in use**: in a terminal it
-  hides exactly that one, elsewhere it brings back the one of this project that had the cursor last,
-  and starts `main` when there is none. Every other function without a name (`open`, `send`, `run`,
-  `hide`, `close`) means the same terminal as before, so scripts do not change.
+  hides exactly that one, elsewhere it brings back the one of this project that had the cursor last.
+  When none has had it yet (after a restored session, or with `focus = false`), it takes the running one
+  with the lowest number, and it starts `main` when none runs. `next` and `prev` outside of a terminal
+  pick the same way. Every other function without a name (`open`, `send`, `run`, `hide`, `close`) means
+  the same terminal as before, so scripts do not change.
 - With the cursor in a terminal, that terminal's project is the one a call is about, also after `:cd`
   into another.
 
@@ -79,9 +81,11 @@ the window stays open where it is, nothing flickers and the other terminal keeps
   `next` / `prev` leave it out.
 - The size and place of a float stay as they are, unless a `run` with `float` has its own.
 
-The keys exist only in the terminals of this plugin. There they take `<A-n>`, `<A-p>` and Alt with a
-digit from the shell (bash and zsh: history search, a count for the next command);
-`keymaps = { next = false, prev = false, ["goto"] = false }` gives them back.
+The keys exist only in the terminals of this plugin, except `<A-+>` (`new`), which also works in
+Normal mode everywhere else: a file has it too, unless something is mapped on it there when `setup()`
+runs. In the terminals they take `<A-n>`, `<A-p>` and Alt with a digit from the shell (bash and zsh:
+history search, a count for the next command); `keymaps = { next = false, prev = false, ["goto"] = false }`
+gives them back.
 
 ## The bar
 
@@ -105,7 +109,8 @@ be clicked (Neovim reports no clicks in a frame). A float whose frame has no lin
 (`border = "none"` or `"shadow"`) has it in its winbar too. A single terminal shows `1  + ?`.
 
 In a narrow window `+ ?` goes first, then the name is shortened, then the numbers far from the
-active one (`‹ 4 [5] 6* ›`), and at last only `[5]` is left.
+active one (`mai… ‹ 4 [5] 6* ›`) until it stands beside the name alone (`mai… [5]`). A window too
+narrow for both drops the name, and at last only `[5]` is left.
 
 What a terminal still had to draw in the tenth of a second after you left it does not count as new, and
 neither does the first prompt of a shell that nobody has seen yet. A program that redraws by itself
@@ -129,14 +134,20 @@ A window with a winbar of its own keeps it. Signs, parts and the whole bar are s
 │  1-9 go to   + new   x close   q quit   │
 │  Alt-h  hide this one                   │
 │  Alt-n / Alt-p  next / previous         │
+│  Alt-+  new one                         │
+│  Alt-1 … Alt-9  go to that number       │
+│  Alt-?  open or close this              │
+│  :Terminal cheat  shell cheatsheet      │
 ╰─────────────────────────────────────────╯
 ```
 
 A digit, or `<CR>` on its line, goes to a terminal in the window you came from. `x` closes the one
-on the line, `+` starts one, `q`, `<Esc>` or `<A-?>` goes back. The keys below are the ones that are really
-bound, and they work in the overview too. It keeps up with the terminals while it is open:
-the cursor stays on its terminal, and when that one ends elsewhere it goes to the blank line below, so
-`x` never closes one that moved up.
+on the line, `+` starts one, `q`, `<Esc>` or `<A-?>` goes back. The keys below come from your settings
+(one that is off or that another action has is not listed), and those for `toggle`, `new`, `next`,
+`prev` and `overview` work in the overview too. The last line is the way to the shell's
+[cheatsheet](cheatsheet.md): the `cheatsheet` key when you set one, else `:Terminal cheat`. It keeps up
+with the terminals while it is open: the cursor stays on its terminal, and when that one ends elsewhere
+it goes to the blank line below, so `x` never closes one that moved up.
 
 All of them mean the project the overview shows, and a click in a winbar the project of that window,
 also after `:cd` into another project where a terminal has the same name.

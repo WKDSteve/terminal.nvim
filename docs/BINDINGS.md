@@ -13,7 +13,8 @@ set on the same key afterwards stays), then binds again.
 
 | Action | Default | Mode | Does |
 |---|---|---|---|
-| `toggle` | `<A-h>` | normal, terminal | Toggle the terminal in use: hides the one the cursor is in, elsewhere brings back the one used last. A count picks the terminal with that number (`3<A-h>`; `1<A-h>` is `main`). See [Numbers](commands.md#numbers). |
+| `toggle` | `<A-h>` | normal, terminal | Toggle the terminal in use: hides the one the cursor is in, elsewhere brings back the one used last (none yet: the running one with the lowest number). A count picks the terminal with that number (`3<A-h>`; `1<A-h>` is `main`). See [Numbers](commands.md#numbers). |
+| `new` | `<A-+>` | normal | Start a terminal with the next free number. A map that is on the key in Normal mode when `setup()` runs stays. In the terminals of this plugin it is bound as below. |
 | `normal_mode` | `<Esc>` | terminal | Leave terminal mode (`<C-\><C-n>`). `<C-c>` is not bound: it reaches the shell as its interrupt; add it to the list to leave terminal mode with it. |
 | `copy_buffer` | `<C-S-c>` | terminal | Copy the whole terminal buffer (scrollback and screen, trailing blank rows dropped) to the clipboard and say how many lines. Only arrives where the outer terminal passes `<C-S-c>` on (kitty keyboard protocol: WezTerm, kitty, foot, Ghostty); Windows Terminal keeps it for its own copy, so bind another key there, e.g. `copy_buffer = "<A-y>"`. The key is the only way to it: `:Terminal` has no subcommand for the copy. |
 | `clear` | off | terminal | Types `cls` when the terminal's shell is cmd.exe or PowerShell and `clear` for every other shell. The shell decides (`shell`, else Neovim's `'shell'`), not the OS: Git Bash or WSL on Windows get `clear`. Off by default: `<C-l>` clears in the shell itself. |
@@ -27,7 +28,7 @@ set on the same key afterwards stays), then binds again.
 ### In the terminals of this plugin
 
 Set in the buffer of each native terminal this plugin starts, in terminal and normal mode; no other
-buffer gets them, a terminal of another plugin neither. See
+buffer gets them, a terminal of another plugin neither (`new` alone is in the first table as well). See
 [Switching in one window](commands.md#switching-in-one-window).
 
 | Action | Default | Does |

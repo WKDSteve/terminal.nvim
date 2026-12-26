@@ -167,7 +167,8 @@ require("terminal").setup({
     cheatsheet = false,                    -- terminal and normal mode: open the cheatsheet; e.g. "<A-c>"
 
     -- Between the terminals of a project: only in the terminals of this plugin, terminal and normal mode.
-    new = "<A-+>",                         -- a new terminal in this window
+    -- `new` is also bound in Normal mode everywhere else, unless a map is on its key there already.
+    new = "<A-+>",                         -- a new terminal (in a terminal: in this window)
     next = "<A-n>",                        -- the terminal with the next number
     prev = "<A-p>",
     ["goto"] = "<A-%d>",                   -- one key each for terminal 1 to 9: %d is the digit
