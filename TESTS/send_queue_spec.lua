@@ -191,6 +191,22 @@ describe("terminal: send to a pane", function()
     assert.same({}, warnings)
   end)
 
+  it("types no waiting text into a new shell when the pane of a direct program is gone", function()
+    assert.is_true((terminal.run({ "prog" }, { direct = true, name = "one", focus = false })))
+    assert.is_true((terminal.send("a", { name = "one", newline = true })))
+    settle()
+    answer(1)
+    hold, blocking = true, {}
+    state.panes[pane_of(1)] = nil
+    assert.is_true((terminal.send("rm", { name = "one" })))
+    assert.is_true(send_one("y"))
+    answer_probe(#probes)
+    assert.equals(0, splits(), "no shell is opened for them")
+    assert.equals(1, #spawned, "nothing more is typed")
+    assert.equals(2, #warnings, vim.inspect(warnings))
+    assert.truthy(warnings[1]:find("has ended", 1, true), warnings[1])
+  end)
+
   it("types nothing and opens nothing for a terminal closed while it was asked about", function()
     known_pane()
     assert.is_true(send_one("b"))

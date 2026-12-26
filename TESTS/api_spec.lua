@@ -436,6 +436,23 @@ describe("terminal (facade)", function()
       assert.equals("main", terminal.list()[2].name)
     end)
 
+    it("a text with Enter is not run in a new shell after the program of a direct run", function()
+      local _, _, job =
+        terminal.run(jobs.exit_with(3), { direct = true, name = "job", focus = false })
+      assert.is_true(jobs.wait(function()
+        return job.exited == true
+      end))
+      local ok, err = terminal.send("y", { name = "job", newline = true })
+      assert.is_false(ok)
+      assert.truthy(tostring(err):find("has ended", 1, true), tostring(err))
+      assert.is_false((terminal.send("y\n", { name = "job" })))
+      assert.equals(job, terminal.list()[1], "no new shell took its place")
+      assert.is_true(
+        (terminal.run("echo", { name = "job", focus = false })),
+        "a command line is for a shell"
+      )
+    end)
+
     it("a run that replaces a terminal keeps its number", function()
       terminal.open({ name = "a", focus = false })
       terminal.run(jobs.sleeper(), { direct = true, name = "job", focus = false })

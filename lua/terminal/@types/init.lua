@@ -292,6 +292,7 @@
 ---@field count? number `3` -> the terminal with number 3, created when there is none (1 is always the default terminal; fractions are cut off); 0/nil -> the default name (`toggle`: the terminal in use, `send` and `run`: the `run.name` terminal)
 ---@field number? integer The number a terminal that is created asks for; when it is taken it gets the smallest free one (a session gives its terminals their numbers back with it)
 ---@field layout? Terminal.Layout Overrides the configured layout for this call
+---@field refuse_successor? boolean Set by `send`: what was started with `direct` and is gone is not replaced by a shell
 ---@field focus? boolean Take focus (default true)
 ---@field dir? string A directory: the terminal belongs to the project of that directory and, when it is new, starts there. Without `name` and `count` it is named after the folder (its path below the project root with a slash at the end, `docs/api/`; the root itself: the default name). Relative: from the cwd. Not a directory: the call fails
 
@@ -344,6 +345,7 @@
 ---@field ask boolean Ask whether the pane is there before it is typed
 ---@field target Terminal.Target For the new pane, should this one be gone
 ---@field at Terminal.Resolved
+---@field for_shell? boolean A command line for a shell, which a new pane may take
 ---@field report fun(handle: Terminal.Handle, ok: boolean, err: string|nil)
 
 --- The facade's internals, handed to the modules it delegates to (`pin`, `adopt`) so they need not

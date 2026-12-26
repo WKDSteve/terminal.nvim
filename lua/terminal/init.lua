@@ -444,6 +444,11 @@ local host = {
   state = state,
 }
 
+--- Why a text for the program of a `run` with `direct` that has ended is not sent: a new shell would
+--- take its place and run it.
+local ENDED_PROGRAM =
+  "the program started with `direct` has ended, the text was not sent (a new shell would run it)"
+
 ---@internal
 --- `open`, optionally with what the caller already learned: `known` (`toggle` has probed the
 --- terminal, so the multiplexer is not asked a second time) and `at` (the call's resolved target).
@@ -484,6 +489,10 @@ local function open_impl(target, known, at)
   local b = handle and backend_of(handle) or default
   local gone ---@type Terminal.Handle|nil
   if handle and where and not where.visible and not b.show then
+    -- What was typed for the program of a `run` with `direct` is not put into a new shell.
+    if target and target.refuse_successor and handle.rerun then
+      return nil, ENDED_PROGRAM
+    end
     -- A backend that cannot show a hidden terminal again (a pane the user closed): start a new
     -- one. The pane is known to be gone; `close` only has to forget it.
     b.close(handle, { gone = true })
@@ -1103,14 +1112,18 @@ local function deliver_queued(item, done)
   local function reopen(gone)
     state.queued[gone.id] = gone -- `open_impl` links it to the new one: the other texts follow
     -- never with focus: the user is somewhere else by now
-    local target = vim.tbl_extend("force", item.target, { focus = false })
+    -- (every text that waited was meant for the program that is gone, one without Enter too: a later one
+    -- would run it)
+    local target =
+      vim.tbl_extend("force", item.target, { focus = false, refuse_successor = not item.for_shell })
     local known = { handle = gone, where = { visible = false, focused = false } }
     local handle, err = open_impl(target, known, item.at)
     if not handle then
       -- The others that wait for it are not tried one by one: each start would block again.
-      gone.lost = ("the pane was gone and could not be opened again, the text was not sent (%s)"):format(
-        err or "unknown reason"
-      )
+      gone.lost = err == ENDED_PROGRAM and err
+        or ("the pane was gone and could not be opened again, the text was not sent (%s)"):format(
+          err or "unknown reason"
+        )
       return over(gone, false, gone.lost)
     end
     type_into(handle)
@@ -1160,9 +1173,10 @@ end
 ---@param opts Terminal.SendOpts
 ---@param at Terminal.Resolved
 ---@param known? Terminal.OpenKnown The caller has probed the terminal already
+---@param for_shell? boolean The text is a command line for a shell (`run` without `direct`)
 ---@return boolean sent
 ---@return string|nil err
-local function send_impl(text, opts, at, known)
+local function send_impl(text, opts, at, known, for_shell)
   local target = vim.tbl_extend("keep", { name = at.name }, opts)
   if opts.focus == nil then
     target.focus = false
@@ -1177,9 +1191,24 @@ local function send_impl(text, opts, at, known)
     end
   end
   if not handle then
+    -- A text with Enter is meant for what runs there. After a program started with `direct` that would
+    -- be a new shell, which would run it.
+    if not for_shell and (opts.newline or text:find("[\r\n]")) then
+      local last = state.registry:find(at.root, at.name)
+      if last and last.rerun and last.exited then
+        local msg = ("terminal '%s': %s"):format(at.name, ENDED_PROGRAM)
+        fail(msg)
+        return false, msg
+      end
+      target.refuse_successor = true
+    end
     local err
     handle, err = open_impl(target, known, at)
     if not handle then
+      if err == ENDED_PROGRAM then
+        err = ("terminal '%s': %s"):format(at.name, err)
+        fail(err)
+      end
       return false, err
     end
   end
@@ -1236,6 +1265,7 @@ local function send_impl(text, opts, at, known)
     ask = ask or not queue.idle(),
     target = target,
     at = at,
+    for_shell = for_shell,
     report = delivered,
   }
   state.queued[handle.id] = handle
@@ -1570,7 +1600,7 @@ local function run_line(b, cmd, opts, at)
     fail(err)
     return false, err
   end
-  return send_impl(line, vim.tbl_extend("force", opts, { newline = true }), at, known)
+  return send_impl(line, vim.tbl_extend("force", opts, { newline = true }), at, known, true)
 end
 
 --- Run a command in a terminal.
