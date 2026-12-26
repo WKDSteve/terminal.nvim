@@ -377,6 +377,19 @@ describe("several terminals in one window", function()
       end
     )
 
+    it("next and prev outside take a running terminal that never had the focus", function()
+      for _, go in ipairs({ terminal.next, terminal.prev }) do
+        terminal.open({ name = "b", focus = false, layout = "split" })
+        jobs.settle()
+        terminal.hide({ name = "b" })
+        assert.is_true((go()))
+        assert.equals("b", shown())
+        assert.equals(1, #terminal.list(), "no main beside it")
+        jobs.settle()
+        terminal.close({ name = "b" })
+      end
+    end)
+
     it("a terminal whose job has ended is gone to as it is", function()
       local job = finished("job")
       terminal.open()
@@ -648,7 +661,10 @@ describe("several terminals in one window", function()
       local h = terminal.open({ layout = "split" })
       for _, mode in ipairs({ "n", "t" }) do
         assert.equals("+,1,2,3,4,5,6,7,8,9,?,n,p", alt_keys(h.bufnr, mode))
-        for _, lhs in ipairs({ "<M-+>", "<M-n>", "<M-p>", "<M-1>" }) do
+        -- (`new` is there in Normal mode everywhere: bindings_spec)
+        local only_here = mode == "n" and { "<M-n>", "<M-p>", "<M-1>" }
+          or { "<M-+>", "<M-n>", "<M-p>", "<M-1>" }
+        for _, lhs in ipairs(only_here) do
           for _, map in ipairs(api.nvim_get_keymap(mode)) do
             assert.not_equals(lhs, map.lhs)
           end

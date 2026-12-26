@@ -45,7 +45,11 @@ describe("terminal.overview", function()
     overview.close()
     jobs.settle()
     terminal.teardown()
-    pcall(vim.keymap.del, { "n", "t" }, "<A-?>")
+    for _, lhs in ipairs({ "<A-?>", "<A-c>", "<A-s>" }) do
+      pcall(vim.keymap.del, { "n", "t" }, lhs)
+      pcall(vim.keymap.del, "n", lhs)
+    end
+    pcall(api.nvim_del_user_command, "Terminal")
     vim.cmd("silent! tabonly")
     vim.cmd("silent! only")
     -- Restore the original.
@@ -176,6 +180,9 @@ describe("terminal.overview", function()
       "1-9 go to + new x close q quit",
       "Alt-h hide this one",
       "Alt-n / Alt-p next / previous",
+      "Alt-+ new one",
+      "Alt-1 … Alt-9 go to that number",
+      "Alt-? open or close this",
     }, lines())
     assert.equals(1, api.nvim_win_get_cursor(0)[1])
     local title = api.nvim_win_get_config(0).title[1]
@@ -226,7 +233,7 @@ describe("terminal.overview", function()
     local got = lines()
     assert.equals("<C-t> hide this one", got[4])
     assert.equals("Alt-b previous", got[5])
-    assert.equals(5, #got)
+    assert.equals(8, #got)
     press("q")
     setup({ keymaps = { preset = false } })
     terminal.overview()
@@ -235,6 +242,31 @@ describe("terminal.overview", function()
     setup({ keymaps = { prev = false } })
     terminal.overview()
     assert.equals("Alt-n next", lines()[5])
+  end)
+
+  it("names new, the digits and the way to the cheatsheet from the settings", function()
+    local function text()
+      terminal.overview()
+      local out = table.concat(lines(), "\n")
+      press("q")
+      return out
+    end
+    setup({
+      commands = true,
+      keymaps = { new = "<A-c>", ["goto"] = "<F%d>", cheatsheet = "<A-s>" },
+    })
+    local got = text()
+    assert.truthy(got:find("Alt-c new one", 1, true), got)
+    assert.truthy(got:find("<F1> … <F9> go to that number", 1, true), got)
+    assert.truthy(got:find("Alt-s shell cheatsheet (:Terminal cheat)", 1, true), got)
+    setup({ commands = true })
+    got = text()
+    assert.truthy(got:find(":Terminal cheat shell cheatsheet", 1, true), got)
+    setup({ keymaps = { new = false, ["goto"] = false, overview = false } })
+    got = text()
+    for _, gone in ipairs({ "new one", "go to that number", "open or close", "cheat" }) do
+      assert.is_nil(got:find(gone, 1, true), got)
+    end
   end)
 
   it("a digit goes there in the window it came from", function()

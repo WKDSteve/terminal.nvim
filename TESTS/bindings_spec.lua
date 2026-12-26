@@ -56,6 +56,8 @@ describe("terminal bindings", function()
       { "t", "<Esc>" },
       { "t", "<C-c>" },
       { "t", "<A-l>" },
+      { "n", "<A-+>" },
+      { "t", "<A-+>" },
     }) do
       pcall(vim.keymap.del, m[1], m[2])
     end
@@ -188,6 +190,37 @@ describe("terminal bindings", function()
       terminal.setup({ shell = jobs.sleeper(), keymaps = { preset = false } })
       assert.same({}, map("n", "<A-h>"))
       assert.same({}, map("t", "<Esc>"))
+      assert.same({}, map("n", "<A-+>"))
+    end)
+
+    it("binds new in Normal mode outside of the terminals too, and drops it with false", function()
+      terminal.setup({ shell = jobs.sleeper(), start_insert = false })
+      assert.equals(norm("<A-+>"), bound("n", "<A-+>"))
+      assert.same({}, map("t", "<A-+>"))
+      map("n", "<A-+>").callback()
+      assert.equals(1, #terminal.list())
+      terminal.setup({ shell = jobs.sleeper(), keymaps = { new = false } })
+      assert.same({}, map("n", "<A-+>"))
+    end)
+
+    it("leaves the key of new to a global action that has it", function()
+      terminal.setup({ shell = jobs.sleeper(), keymaps = { toggle = "<A-+>" } })
+      assert.truthy(map("n", "<A-+>").desc:find("oggle", 1, true))
+    end)
+
+    it("leaves the key of new to a map that is on it already", function()
+      vim.keymap.set("n", "<M-+>", "<Nop>", { desc = "my own" })
+      terminal.setup({ shell = jobs.sleeper() })
+      assert.equals("my own", map("n", "<A-+>").desc)
+    end)
+
+    it("a second setup from inside a terminal does not delete a map put on that key", function()
+      terminal.setup({ shell = jobs.sleeper(), start_insert = false })
+      terminal.open({ layout = "split" }) -- (it has a buffer-local map on the key)
+      vim.keymap.set("n", "<A-+>", "<Nop>", { desc = "my own" })
+      terminal.setup({ shell = jobs.sleeper(), start_insert = false })
+      vim.cmd("wincmd p")
+      assert.equals("my own", map("n", "<A-+>").desc)
     end)
 
     it("the toggle mapping toggles the terminal", function()

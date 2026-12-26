@@ -154,9 +154,10 @@ local DEFAULTS = {
     -- Set a key (e.g. "<A-c>") to have it in terminal and normal mode.
     cheatsheet = false,
     -- Between the terminals of a project. These are set in the terminals of this plugin only (terminal and
-    -- normal mode), so a file, and fzf or lazygit in a terminal of another plugin, keep their Alt keys. In
-    -- bash and zsh Alt-N, Alt-P and Alt with a digit have a meaning of their own (history search, a
-    -- count for the next command); `false` gives a key back to the shell.
+    -- normal mode), so a file, and fzf or lazygit in a terminal of another plugin, keep their Alt keys;
+    -- `new` alone is bound in Normal mode everywhere else too, unless something is mapped on its key
+    -- there. In bash and zsh Alt-N, Alt-P and Alt with a digit have a meaning of their own (history
+    -- search, a count for the next command); `false` gives a key back to the shell.
     new = "<A-+>",
     next = "<A-n>",
     prev = "<A-p>",

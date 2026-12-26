@@ -8,6 +8,7 @@
 ---
 --- Two sets: the keys that work everywhere, and the ones between the terminals of a project (`new`,
 --- `next`, `prev`, `goto`, `overview`), which `attach` sets in each terminal of the native backend only.
+--- `new` is in both: in Normal mode it works everywhere else too.
 ---@see terminal.config.DEFAULTS
 ---@see lib.nvim.bindings.keymap
 
@@ -75,7 +76,8 @@ local function from_normal(dir)
 end
 
 ---@internal
---- The actions between terminals: in the buffers of this plugin's terminals, nowhere else.
+--- The actions between terminals: in the buffers of this plugin's terminals, nowhere else (only `new`
+--- has a global map for Normal mode as well, see `new_outside`).
 ---@type table<string, true>
 local IN_TERMINALS = { new = true, next = true, prev = true, ["goto"] = true, overview = true }
 
@@ -103,6 +105,33 @@ end
 ---@return string
 local function canonical(lhs)
   return vim.fn.keytrans(vim.keycode(lhs))
+end
+
+---@internal
+--- The global map on `lhs` in `mode`, nil when there is none. (`maparg` answers with a map of the current
+--- buffer first, and a terminal of this plugin has one on the same key.)
+---@param mode string
+---@param lhs string
+---@return table|nil
+local function global_map(mode, lhs)
+  local leader = vim.g.mapleader or "\\"
+  local wanted = canonical((lhs:gsub("<[Ll][Ee][Aa][Dd][Ee][Rr]>", function()
+    return leader
+  end)))
+  for _, map in ipairs(vim.api.nvim_get_keymap(mode)) do
+    if canonical(map.lhs) == wanted then
+      return map
+    end
+  end
+  return nil
+end
+
+---@internal
+--- Whether this plugin set the map.
+---@param map table
+---@return boolean
+local function is_own(map)
+  return type(map.desc) == "string" and vim.startswith(map.desc, "terminal: ")
 end
 
 ---@internal
@@ -145,6 +174,22 @@ local function digit_keys(pattern, n)
   for _, p in ipairs(type(pattern) == "table" and pattern or { pattern }) do
     if type(p) == "string" and p:find("%d", 1, true) then
       out[#out + 1] = (p:gsub("%%d", tostring(n)))
+    end
+  end
+  return #out > 0 and out or false
+end
+
+---@internal
+--- The keys of `new` in Normal mode outside of the terminals: not one a global action has, and not one
+--- somebody else has mapped there already.
+---@param keymaps table
+---@return string[]|false
+local function new_outside(keymaps)
+  local out = {}
+  for _, lhs in ipairs(free_of(keymaps.new, global_keys(keymaps)) or {}) do
+    local map = global_map("n", lhs)
+    if not map or is_own(map) then
+      out[#out + 1] = lhs
     end
   end
   return #out > 0 and out or false
@@ -207,7 +252,7 @@ end
 local function detach(bufnr)
   for _, mode in ipairs({ "n", "t" }) do
     for _, map in ipairs(vim.api.nvim_buf_get_keymap(bufnr, mode)) do
-      if type(map.desc) == "string" and vim.startswith(map.desc, "terminal: ") then
+      if is_own(map) then
         pcall(vim.keymap.del, mode, map.lhs, { buffer = bufnr })
       end
     end
@@ -298,6 +343,26 @@ function M.key_of(action)
   return M.keys_of(action)[1]
 end
 
+--- The keys of `goto` for the first and the last digit that has one; nil when it is switched off.
+---@return string|nil first
+---@return string|nil last
+function M.goto_keys()
+  local keymaps = require("terminal.config").get("keymaps")
+  if type(keymaps) ~= "table" or keymaps.preset == false then
+    return nil, nil
+  end
+  local global = global_keys(keymaps)
+  local first, last
+  for n = 1, 9 do
+    local keys = free_of(digit_keys(keymaps["goto"], n) or nil, global)
+    if keys then
+      first = first or keys[1]
+      last = keys[1]
+    end
+  end
+  return first, last
+end
+
 --- The keys that a global action has and an action between terminals was to get: the global one keeps
 --- them.
 ---@return { lhs: string, by: string, action: string }[]
@@ -344,12 +409,8 @@ local function unbind_previous(keymap)
     if entry.name and entry.bound and entry.lhs then
       local modes = type(entry.mode) == "table" and entry.mode or { entry.mode }
       for _, mode in ipairs(modes) do
-        local current = vim.fn.maparg(entry.lhs, mode, false, true)
-        if
-          type(current) == "table"
-          and type(current.desc) == "string"
-          and vim.startswith(current.desc, "terminal: ")
-        then
+        local current = global_map(mode, entry.lhs)
+        if current and is_own(current) then
           pcall(vim.keymap.del, mode, entry.lhs)
         end
       end
@@ -382,9 +443,15 @@ function M.setup(cfg)
     end
   end
 
+  local user = part_of(cfg.keymaps, false)
+  if user then
+    -- `new` is one of the keys between terminals, and in Normal mode it works outside of them too
+    user.new = new_outside(cfg.keymaps --[[@as table]])
+  end
   keymap.register("terminal", {
     order = {
       "toggle",
+      "new",
       "normal_mode",
       "copy_buffer",
       "clear",
@@ -406,6 +473,14 @@ function M.setup(cfg)
           terminal.toggle({ count = vim.v.count })
         end,
         desc = "Toggle the terminal in use (a count picks terminal N)",
+      },
+      new = {
+        default = DEFAULTS.new,
+        mode = "n",
+        rhs = function()
+          terminal.new()
+        end,
+        desc = "New terminal",
       },
       normal_mode = {
         default = DEFAULTS.normal_mode,
@@ -482,7 +557,7 @@ function M.setup(cfg)
         desc = "Cheatsheet of the shell this terminal runs",
       },
     },
-  }, part_of(cfg.keymaps, false))
+  }, user)
 end
 
 return M

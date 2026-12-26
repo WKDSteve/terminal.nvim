@@ -1,7 +1,7 @@
 ---@module 'terminal.overview'
 --- A small window with the terminals of a project: number, name, state, and the command or the
---- directory of each; a digit goes there, `x` closes one, `+` starts one. Below them the keys that do the
---- same without this window, read from what is really bound.
+--- directory of each; a digit goes there, `x` closes one, `+` starts one. Below them the keys that work
+--- without this window and where the shell's cheatsheet is, both read from the configuration.
 ---
 --- The keys act in the window the overview was opened from: it closes first, so a terminal takes the
 --- place of the one the cursor was in.
@@ -84,7 +84,8 @@ function M.key_label(lhs)
 end
 
 ---@internal
---- The keys that do the same without the overview, and why one of them has none.
+--- The keys that work without the overview, the way to the shell's cheatsheet, and why an action has no
+--- key.
 ---@return string[]
 local function key_lines()
   local keymaps = require("terminal.bindings.keymaps")
@@ -101,6 +102,30 @@ local function key_lines()
     out[#out + 1] = ("%s / %s  next / previous"):format(following, previous)
   elseif following or previous then
     out[#out + 1] = following and following .. "  next" or previous .. "  previous"
+  end
+  local new = label("new")
+  if new then
+    out[#out + 1] = new .. "  new one"
+  end
+  local first, last = keymaps.goto_keys()
+  if first and last then
+    local digits = M.key_label(first)
+    if last ~= first then
+      digits = digits .. " … " .. M.key_label(last)
+    end
+    out[#out + 1] = digits .. "  go to that number"
+  end
+  local overview = label("overview")
+  if overview then
+    out[#out + 1] = overview .. "  open or close this"
+  end
+  -- The cheatsheet is the shell's, not this window: its key, its command, or both.
+  local cheat = label("cheatsheet")
+  local commands = require("terminal.config").get("commands")
+  if cheat then
+    out[#out + 1] = cheat .. "  shell cheatsheet" .. (commands and " (:Terminal cheat)" or "")
+  elseif commands then
+    out[#out + 1] = ":Terminal cheat  shell cheatsheet"
   end
   for _, taken in ipairs(keymaps.taken()) do
     out[#out + 1] = ("%s is the key of `%s`, so `%s` has none"):format(
