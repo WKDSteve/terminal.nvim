@@ -180,17 +180,16 @@ function M.new(registry, runner, own_pane, opts)
     return percent_size
   end
 
+  local LIST = { "list-panes", "-a", "-F", "#{pane_id} #{pane_active} #{window_active}" }
+
   ---@internal
-  --- Every pane tmux knows: id -> { active = pane active in its window, window_active }.
+  --- The panes in the answer of `list-panes`: id -> { active = pane active in its window,
+  --- window_active }.
+  ---@param res Terminal.TmuxRun|nil
+  ---@param err string|nil Why there is no answer
   ---@return table<string, Terminal.TmuxPane>|nil
   ---@return string|nil err
-  local function panes()
-    local res, err = tmux({
-      "list-panes",
-      "-a",
-      "-F",
-      "#{pane_id} #{pane_active} #{window_active}",
-    })
+  local function panes_of(res, err)
     if not res then
       return nil, err
     end
@@ -202,6 +201,14 @@ function M.new(registry, runner, own_pane, opts)
       end
     end
     return by_id, nil
+  end
+
+  ---@internal
+  --- Every pane tmux knows, by id.
+  ---@return table<string, Terminal.TmuxPane>|nil
+  ---@return string|nil err
+  local function panes()
+    return panes_of(tmux(LIST))
   end
 
   ---@internal
@@ -414,6 +421,22 @@ function M.new(registry, runner, own_pane, opts)
     return { visible = true, focused = mine.active and mine.window_active }, nil
   end
 
+  --- Whether the pane exists, without blocking the editor: true, false (gone), or nil with the reason
+  --- when tmux cannot be asked. For the queue of `send`.
+  ---@param handle Terminal.Handle
+  ---@param on_done fun(there: boolean|nil, err: string|nil)
+  function backend.probe_async(handle, on_done)
+    local exec = require("terminal.core.exec")
+    local timeout = exec.configured("multiplexer.timeout_ms", exec.DEFAULT_TIMEOUT_MS)
+    tmux_async(LIST, function(res, err)
+      local all, why = panes_of(res, err)
+      if not all then
+        return on_done(nil, why)
+      end
+      on_done(all[handle.pane] ~= nil, nil)
+    end, { timeout = timeout })
+  end
+
   ---@param handle Terminal.Handle
   ---@return boolean|nil visible # nil when tmux could not be asked
   function backend.visible(handle)
@@ -486,6 +509,7 @@ function M.new(registry, runner, own_pane, opts)
       if all == nil or all[h.pane] ~= nil then
         out[#out + 1] = h
       else
+        h.gone = true
         registry:remove(h.id)
       end
     end
@@ -501,6 +525,7 @@ function M.new(registry, runner, own_pane, opts)
   ---@return string|nil
   function backend.close(handle, how)
     if how and how.gone then
+      handle.gone = true
       if registry:get(handle.id) == handle then
         registry:remove(handle.id)
       end

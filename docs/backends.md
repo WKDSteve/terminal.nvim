@@ -31,12 +31,23 @@ Toggling a pane in another WezTerm tab asks the client which pane has focus (`li
 
 ## Sending to a pane
 
-Only the delivery to a `wezterm` or `tmux` pane runs in the background. `send` (and `run` without `direct`) first asks
-whether the pane is still there, or opens it, and waits for that answer like `open` does (at most
-`multiplexer.timeout_ms` per call of the multiplexer). Then it queues the text and returns `true`; the texts are delivered one at a time, in the order of the calls. A delivery that fails or runs into
-`multiplexer.timeout_ms` is reported as a notification and the next one still goes out. Text that waits for a terminal
-closed in the meantime is dropped, with a notification. `TerminalCommandPost` fires after the delivery. What is still
-waiting when Neovim quits is not sent.
+`send` (and `run` without `direct`) to a `wezterm` or `tmux` pane queues the text and returns `true`; the texts
+are delivered one at a time, in the order of the calls. To a pane the plugin knows already, nothing is waited for:
+whether the pane is still there is asked in the queue, in the background, right before the text is typed.
+
+- The pane is gone (closed by hand in the multiplexer): the terminal is opened again, and every waiting text goes
+  into the new pane, in order. Starting the pane is waited for, like any `open`. When it cannot be started, each
+  waiting text is reported as not sent.
+- The multiplexer cannot say (a timeout, a hung mux): the text is delivered all the same, the pane is not replaced
+  on a guess.
+- The terminal was closed (`close`, the overview, the picker, a `run` with `direct` under its name) while the
+  question ran or the text waited: nothing is typed, nothing is opened, and a notification says so.
+
+Three calls still wait for the multiplexer before they return: the first `send` of a terminal (it opens the pane),
+a `send` with `focus = true`, and `run` while a `direct` command may be running in the terminal.
+
+A delivery that fails or runs into `multiplexer.timeout_ms` is reported as a notification and the next one still
+goes out. `TerminalCommandPost` fires after the delivery. What is still waiting when Neovim quits is not sent.
 
 ## The `tmux` backend
 
@@ -67,10 +78,11 @@ Differences from `native`, on purpose:
 - **The exit of the command is not reported**: `run(..., { direct = true, on_exit = fn })`
   never calls `fn`, and `close = ...` has no effect; the pane closes when the program ends
   (WezTerm's own setting).
-- A pane the user closed is replaced by a new one on the next `open`/`toggle`.
-- Each call is a short blocking `wezterm cli` process with a timeout (`multiplexer.timeout_ms`, 3 s). `toggle` and `open`
-  need the answer and stay synchronous, and so does the question of `send` whether the pane is there. Without blocking
-  run the delivery of the text ([Sending to a pane](#sending-to-a-pane)) and the `adopt` refresh (`capture_async`).
+- A pane the user closed is replaced by a new one on the next `open`/`toggle`/`send`.
+- A call is a short `wezterm cli` process with a timeout (`multiplexer.timeout_ms`, 3 s). `toggle` and `open` need the
+  answer and block for it, one process after the other where they need more than one. Without blocking run the question
+  and the delivery of the queue of `send` ([Sending to a pane](#sending-to-a-pane)) and the `adopt` refresh
+  (`capture_async`).
 
 Specs run against a fake `wezterm cli` (`TESTS/wezterm_backend_spec.lua`); `TESTS/live/wezterm.lua`
 drives a real one inside a WezTerm pane.

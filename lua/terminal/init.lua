@@ -32,6 +32,7 @@ local state = {
   backend = nil,
   env = {},
   unavailable = {},
+  queued = {},
   deps = context.from_editor(),
 }
 
@@ -540,6 +541,13 @@ local function open_impl(target, known, at)
       fail(("terminal '%s': %s"):format(name, err or "cannot start"))
       return nil, err
     end
+    -- Texts may still wait for an earlier pane of this name that turned out to be gone: they follow
+    -- into this one (`deliver_queued`).
+    local before = state.queued[handle.id]
+    if before and before.gone then
+      before.replaced_by = handle
+      state.queued[handle.id] = handle
+    end
     if focus then
       state.registry:touch(handle)
     end
@@ -1035,6 +1043,107 @@ function M.summary()
 end
 
 ---@internal
+--- The terminal that took the place of `handle` after its pane was gone (`handle` without one).
+---@param handle Terminal.Handle
+---@return Terminal.Handle
+local function successor(handle)
+  while handle.replaced_by do
+    handle = handle.replaced_by
+  end
+  return handle
+end
+
+---@internal
+--- Deliver one queued text, now that its turn has come. The terminal was fixed by the call: whatever
+--- the editor shows by now, the text goes to it, or to the pane that took the place of one that was
+--- gone. Nothing is typed, and nothing opened, for a terminal that was closed meanwhile.
+---@param item Terminal.QueuedText
+---@param done fun() Lets the next delivery start
+---@return nil
+local function deliver_queued(item, done)
+  ---@param handle Terminal.Handle
+  ---@param ok boolean
+  ---@param err string|nil
+  local function over(handle, ok, err)
+    done()
+    item.report(handle, ok, err)
+  end
+
+  ---@param handle Terminal.Handle
+  local function type_into(handle)
+    local owner = backend_of(handle)
+    local start = handle == item.handle and item.start or nil
+    if not start and owner.prepare_send then
+      local perr
+      start, perr = owner.prepare_send(handle, item.payload)
+      if not start then
+        return over(handle, false, perr)
+      end
+    end
+    if not start then
+      return over(handle, owner.send(handle, item.payload))
+    end
+    start(function(ok, err)
+      over(handle, ok, err)
+    end)
+  end
+
+  ---@param gone Terminal.Handle Its pane does not exist any more
+  local function reopen(gone)
+    state.queued[gone.id] = gone -- `open_impl` links it to the new one: the other texts follow
+    -- never with focus: the user is somewhere else by now
+    local target = vim.tbl_extend("force", item.target, { focus = false })
+    local known = { handle = gone, where = { visible = false, focused = false } }
+    local handle, err = open_impl(target, known, item.at)
+    if not handle then
+      -- The others that wait for it are not tried one by one: each start would block again.
+      gone.lost = ("the pane was gone and could not be opened again, the text was not sent (%s)"):format(
+        err or "unknown reason"
+      )
+      return over(gone, false, gone.lost)
+    end
+    type_into(handle)
+  end
+
+  local function attempt()
+    local handle = successor(item.handle)
+    if handle.lost then
+      return over(handle, false, handle.lost)
+    end
+    local current = state.registry:get(handle.id)
+    if current ~= handle then
+      if handle.gone and current == nil then
+        return reopen(handle) -- (`list` saw that the pane is gone and dropped it)
+      end
+      return over(handle, false, "the terminal was closed before the text could be sent")
+    end
+    local owner = backend_of(handle)
+    if not (item.ask and owner.probe_async) then
+      return type_into(handle)
+    end
+    ---@param there boolean|nil
+    local function answered(there)
+      if successor(item.handle) ~= handle or state.registry:get(handle.id) ~= handle then
+        return attempt() -- closed or replaced while the multiplexer was asked
+      end
+      if there == false then
+        return reopen(handle)
+      end
+      type_into(handle) -- there, or the multiplexer cannot say: it is not replaced on a guess
+    end
+    owner.probe_async(handle, function(there)
+      -- Nothing above this callback catches an error, and the queue would stand still for good.
+      local ok, err = pcall(answered, there)
+      if not ok then
+        over(handle, false, tostring(err))
+      end
+    end)
+  end
+
+  attempt()
+end
+
+---@internal
 --- `send` with the target already resolved.
 ---@param text string
 ---@param opts Terminal.SendOpts
@@ -1047,9 +1156,21 @@ local function send_impl(text, opts, at, known)
   if opts.focus == nil then
     target.focus = false
   end
-  local handle, err = open_impl(target, known, at)
+  -- A pane that is known already is not asked about here: the queue does that, without blocking.
+  local handle ---@type Terminal.Handle|nil
+  local ask = false
+  if target.focus == false and not known then
+    local existing = find_live(at.root, at.name)
+    if existing and backend_of(existing).probe_async then
+      handle, ask = existing, true
+    end
+  end
   if not handle then
-    return false, err
+    local err
+    handle, err = open_impl(target, known, at)
+    if not handle then
+      return false, err
+    end
   end
   local payload = text
   local is_windows = require("lib.nvim.cross.platform.is_windows")()
@@ -1060,43 +1181,55 @@ local function send_impl(text, opts, at, known)
   if opts.newline then
     payload = payload .. (is_windows and "\r" or "\n")
   end
-  local function delivered(ok, serr)
+  ---@param to Terminal.Handle The one it was typed into, or was meant for
+  ---@param ok boolean
+  ---@param serr string|nil
+  local function delivered(to, ok, serr)
     if not ok then
-      fail(("terminal '%s': %s"):format(handle.name, serr or "cannot send"))
+      fail(("terminal '%s': %s"):format(to.name, serr or "cannot send"))
     elseif opts.newline or text:find("[\r\n]$") then
       require("terminal.events").fire("TerminalCommandPost", {
-        name = handle.name,
-        backend = handle.backend,
+        name = to.name,
+        backend = to.backend,
         command = (text:gsub("[\r\n]+$", "")),
         direct = false,
       })
     end
   end
 
+  local queue = require("terminal.core.send_queue")
   local owner = backend_of(handle)
-  if not owner.prepare_send then
+  -- A native terminal takes the text at once; only one that took the place of a pane goes behind what
+  -- still waits for that pane.
+  if not owner.prepare_send and (queue.idle() or state.queued[handle.id] ~= handle) then
     local ok, serr = owner.send(handle, payload)
-    delivered(ok, serr)
+    delivered(handle, ok, serr)
     return ok, serr
   end
   -- A multiplexer pane: a process per delivery, so it is queued and not waited for.
-  local start, perr = owner.prepare_send(handle, payload)
-  if not start then
-    delivered(false, perr)
-    return false, perr
-  end
-  require("terminal.core.send_queue").push(function(done)
-    -- Closed (or replaced) while the text was waiting: nothing is typed into a pane that was given up.
-    -- Nothing else drops it: the terminal was fixed by the call, whatever the editor shows by now.
-    if state.registry:get(handle.id) ~= handle then
-      done()
-      delivered(false, "the terminal was closed before the text could be sent")
-      return
+  local start
+  if owner.prepare_send then
+    local perr
+    start, perr = owner.prepare_send(handle, payload)
+    if not start then
+      delivered(handle, false, perr)
+      return false, perr
     end
-    start(function(ok, serr)
-      done()
-      delivered(ok, serr)
-    end)
+  end
+  ---@type Terminal.QueuedText
+  local item = {
+    handle = handle,
+    payload = payload,
+    start = start,
+    -- What was just opened or asked about needs no second question, unless it has to wait.
+    ask = ask or not queue.idle(),
+    target = target,
+    at = at,
+    report = delivered,
+  }
+  state.queued[handle.id] = handle
+  queue.push(function(done)
+    deliver_queued(item, done)
   end)
   return true, nil
 end
@@ -1211,9 +1344,11 @@ end
 --- Send text to a terminal as typed input. Nothing is executed unless `newline` is true (or the
 --- text itself ends in a line ending). The terminal is created when it does not exist yet.
 ---
---- For a multiplexer pane (`wezterm`, `tmux`) the call waits until it is known that the pane is there,
---- or opened; the text is then delivered in the background: `true` means it is queued,
---- deliveries keep the order of the calls, and one that fails is reported as a notification.
+--- For a multiplexer pane (`wezterm`, `tmux`) the text is delivered in the background: `true` means it
+--- is queued, deliveries keep the order of the calls, and one that fails is reported as a notification.
+--- A pane that is known already is not waited for (unless `focus = true`): whether it is still there is
+--- asked in the background too, and one that is gone is opened again before the text is typed. A first
+--- `send`, which opens the pane, and one with `focus = true` wait for the multiplexer.
 ---@param text string
 ---@param opts? Terminal.SendOpts
 ---@return boolean sent

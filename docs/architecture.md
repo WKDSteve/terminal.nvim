@@ -28,6 +28,7 @@ lua/terminal/
     errors.lua          how a failed multiplexer call is worded (first line, hint, debug log)
     tmux_word.lua       a data word as a tmux argument (shared by the backend and the exporter)
     exec.lua            process runner for the multiplexer CLIs (`multiplexer.timeout_ms`, 3 s by default)
+    send_queue.lua      the texts of `send` to panes, delivered one at a time in the order of the calls
     status.lua, osc.lua the status dataset and its terminal escape sequences
   backends/
     init.lua            detection ($TMUX, $WEZTERM_PANE) and resolution
@@ -61,7 +62,8 @@ lua/terminal/
 
 A backend is a table satisfying `Terminal.Backend`: `available`, `spawn`, `send`, `focus`,
 `list`, `close`, plus the optional `probe` (visible + focused in one answer), `visible`,
-`focused`, `show`, `hide`, `capture` (and `capture_async`, used by the `adopt` refresh), `preflight`, `ping`. The
+`focused`, `show`, `hide`, `capture` (and `capture_async`, used by the `adopt` refresh), `preflight`, `ping`, and for
+the queue of `send` `prepare_send` and `probe_async` (multiplexer backends). The
 interface is documented in `lua/terminal/@types/init.lua`. `backends.resolve` picks one from
 the configured name and the environment; a backend that is not available falls back to
 `native` with a notice. A backend keeps its handles in the registry it is given; nothing is

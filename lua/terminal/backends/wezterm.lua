@@ -8,8 +8,9 @@
 --- (`on_exit_cb` is never called). The differences from `native`: docs/backends.md.
 ---
 --- Every call is a short blocking `wezterm cli` process with a timeout, except `capture_async` (the
---- `adopt` refresh) and the delivery of `prepare_send` (`send`), which do not block. The runner is
---- injected (`new(registry, runner)`), so the specs run against a fake `wezterm` instead of a real one.
+--- `adopt` refresh), `probe_async` and the delivery of `prepare_send` (both `send`), which do not
+--- block. The runner is injected (`new(registry, runner)`), so the specs run against a fake `wezterm`
+--- instead of a real one.
 ---@see terminal.backends.tmux
 
 local registry_mod = require("terminal.core.registry")
@@ -150,12 +151,15 @@ function M.new(registry, runner, own_pane)
     end
   end
 
+  local LIST = { "list", "--format", "json" }
+
   ---@internal
-  --- Every pane WezTerm knows, by id.
+  --- The panes in the answer of `wezterm cli list`, by id.
+  ---@param res Terminal.WezTermRun|nil
+  ---@param err string|nil Why there is no answer
   ---@return table<string, table>|nil panes
   ---@return string|nil err
-  local function panes()
-    local res, err = cli({ "list", "--format", "json" })
+  local function panes_of(res, err)
     if not res then
       return nil, err
     end
@@ -175,6 +179,14 @@ function M.new(registry, runner, own_pane)
       return nil, "wezterm cli list returned objects without a pane_id"
     end
     return by_id, nil
+  end
+
+  ---@internal
+  --- Every pane WezTerm knows, by id.
+  ---@return table<string, table>|nil panes
+  ---@return string|nil err
+  local function panes()
+    return panes_of(cli(LIST))
   end
 
   --- Interface method (`Terminal.Backend`); the facade asks the module-level `available()` before
@@ -366,6 +378,22 @@ function M.new(registry, runner, own_pane)
     return { visible = true, focused = focused }, nil
   end
 
+  --- Whether the pane exists, without blocking the editor: true, false (gone), or nil with the reason
+  --- when WezTerm cannot be asked. For the queue of `send`; it does not ask for the focus.
+  ---@param handle Terminal.Handle
+  ---@param on_done fun(there: boolean|nil, err: string|nil)
+  function backend.probe_async(handle, on_done)
+    local exec = require("terminal.core.exec")
+    local timeout = exec.configured("multiplexer.timeout_ms", exec.DEFAULT_TIMEOUT_MS)
+    cli_async(LIST, function(res, err)
+      local all, why = panes_of(res, err)
+      if not all then
+        return on_done(nil, why)
+      end
+      on_done(all[handle.pane] ~= nil, nil)
+    end, { timeout = timeout })
+  end
+
   ---@param handle Terminal.Handle
   ---@return boolean|nil visible # nil when WezTerm could not be asked
   function backend.visible(handle)
@@ -440,6 +468,7 @@ function M.new(registry, runner, own_pane)
       if all == nil or all[h.pane] ~= nil then
         out[#out + 1] = h
       else
+        h.gone = true
         registry:remove(h.id)
       end
     end
@@ -455,6 +484,7 @@ function M.new(registry, runner, own_pane)
   ---@return string|nil
   function backend.close(handle, how)
     if how and how.gone then
+      handle.gone = true
       if registry:get(handle.id) == handle then
         registry:remove(handle.id)
       end

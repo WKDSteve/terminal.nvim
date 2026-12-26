@@ -34,7 +34,7 @@ fake theme.
 ## Differences from `native`
 
 Same as the WezTerm backend: no floats (`float` is a right split), `env` is refused, the exit of the
-command is not reported, a pane that was closed is replaced on the next `open`. `send` types
+command is not reported, a pane that was closed is replaced on the next `open` or `send`. `send` types
 literally after `--`, so text like `-l C-c Enter; kill-server` is typed, not interpreted.
 
 tmux reads a trailing `;` of any argument as the end of a command (and `\;` as an escaped one), so every

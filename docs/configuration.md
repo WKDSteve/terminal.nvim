@@ -114,8 +114,11 @@ require("terminal").setup({
   },
 
   -- The multiplexer programs are separate processes: how long a call may take before it counts as
-  -- hung. toggle/open wait for the answer, and so does send when it asks for the pane: a hung one
-  -- blocks the editor this long, once. The text itself is delivered in the background, same limit.
+  -- hung. toggle and open wait for the answers, and so does a send that opens the pane or has
+  -- `focus = true`. The limit is per process, and such a call can start more than one (the question
+  -- for the pane, then the call that focuses it), so a hung multiplexer can block the editor for a
+  -- multiple of it. A send to a pane the plugin knows waits for nothing: it asks and types in the
+  -- background, each process with the same limit.
   multiplexer = {
     timeout_ms = 3000,
   },

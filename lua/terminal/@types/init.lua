@@ -333,7 +333,18 @@
 ---@field backend? Terminal.Backend
 ---@field env table<string, string|nil> The environment `setup()` looked at
 ---@field unavailable table<string, string> Multiplexer backends found unusable, with the reason
+---@field queued table<string, Terminal.Handle> By id: the terminal texts were last queued for (or the one that replaced it)
 ---@field deps Terminal.ContextDeps
+
+--- One text of `send` that waits for its turn (`terminal.core.send_queue`).
+---@class Terminal.QueuedText
+---@field handle Terminal.Handle The terminal the call meant
+---@field payload string
+---@field start? fun(on_done: fun(ok: boolean, err: string|nil)) The delivery `prepare_send` made for `handle`
+---@field ask boolean Ask whether the pane is there before it is typed
+---@field target Terminal.Target For the new pane, should this one be gone
+---@field at Terminal.Resolved
+---@field report fun(handle: Terminal.Handle, ok: boolean, err: string|nil)
 
 --- The facade's internals, handed to the modules it delegates to (`pin`, `adopt`) so they need not
 --- require the facade back.
@@ -439,6 +450,9 @@
 ---@field job? integer Native backend only: the terminal channel.
 ---@field started_ns? integer Native backend only: `vim.uv.hrtime()` when the job was started.
 ---@field pane? string Multiplexer backends only: the pane id.
+---@field gone? boolean Multiplexer backends only: removed because the pane did not exist any more, not closed by anybody.
+---@field replaced_by? Terminal.Handle Opened in the place of this one, which was `gone`, while texts waited for it.
+---@field lost? string Why the texts that wait for this `gone` pane are not sent: no new one could be started.
 ---@field layout Terminal.Layout
 ---@field exited? boolean
 ---@field unseen? boolean Native backend only: it printed something since it was last on the screen.
@@ -468,6 +482,7 @@
 ---@field visible? fun(handle: Terminal.Handle): boolean|nil nil = could not be asked (a multiplexer that did not answer); never "gone"
 ---@field focused? fun(handle: Terminal.Handle): boolean
 ---@field probe? fun(handle: Terminal.Handle): Terminal.Probe|nil, string|nil Both in one query; nil = could not be asked
+---@field probe_async? fun(handle: Terminal.Handle, on_done: fun(there: boolean|nil, err: string|nil)) Whether the pane exists, without blocking (multiplexer backends, used by the queue of `send`); `on_done` runs on the main loop, nil = could not be asked
 ---@field show? fun(handle: Terminal.Handle, spec: Terminal.SpawnSpec): boolean, string|nil
 ---@field hide? fun(handle: Terminal.Handle): boolean, string|nil
 
