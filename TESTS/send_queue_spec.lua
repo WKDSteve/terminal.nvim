@@ -152,6 +152,7 @@ describe("terminal: send to a pane", function()
     function()
       local registry = require("terminal.core.registry").new()
       local tmux = require("terminal.backends.tmux").new(registry, nil, "%0")
+      ---@diagnostic disable-next-line: missing-fields
       local handle = { pane = "%1" } --[[@as Terminal.Handle]]
       local start, err = tmux.prepare_send(handle, "a\0b")
       assert.is_nil(start)
