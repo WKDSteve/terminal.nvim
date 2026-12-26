@@ -98,14 +98,16 @@ local function key_lines()
   if toggle then
     out[#out + 1] = toggle .. "  hide this one"
   end
-  if following and previous then
-    out[#out + 1] = ("%s / %s  next / previous"):format(following, previous)
-  elseif following or previous then
-    out[#out + 1] = following and following .. "  next" or previous .. "  previous"
-  end
   local new = label("new")
   if new then
     out[#out + 1] = new .. "  new one"
+  end
+  -- The rest is bound in the terminals only (and in this window), so it is said to be.
+  local inside = {}
+  if following and previous then
+    inside[#inside + 1] = ("%s / %s  next / previous"):format(following, previous)
+  elseif following or previous then
+    inside[#inside + 1] = following and following .. "  next" or previous .. "  previous"
   end
   local first, last = keymaps.goto_keys()
   if first and last then
@@ -113,11 +115,15 @@ local function key_lines()
     if last ~= first then
       digits = digits .. " … " .. M.key_label(last)
     end
-    out[#out + 1] = digits .. "  go to that number"
+    inside[#inside + 1] = digits .. "  go to that number"
   end
   local overview = label("overview")
   if overview then
-    out[#out + 1] = overview .. "  open or close this"
+    inside[#inside + 1] = overview .. "  open or close this"
+  end
+  if #inside > 0 then
+    out[#out + 1] = "in a terminal only:"
+    vim.list_extend(out, inside)
   end
   -- The cheatsheet is the shell's, not this window: its key, its command, or both.
   local cheat = label("cheatsheet")

@@ -179,8 +179,9 @@ describe("terminal.overview", function()
       "",
       "1-9 go to + new x close q quit",
       "Alt-h hide this one",
-      "Alt-n / Alt-p next / previous",
       "Alt-+ new one",
+      "in a terminal only:",
+      "Alt-n / Alt-p next / previous",
       "Alt-1 … Alt-9 go to that number",
       "Alt-? open or close this",
     }, lines())
@@ -232,8 +233,9 @@ describe("terminal.overview", function()
     terminal.overview()
     local got = lines()
     assert.equals("<C-t> hide this one", got[4])
-    assert.equals("Alt-b previous", got[5])
-    assert.equals(8, #got)
+    assert.equals("in a terminal only:", got[6])
+    assert.equals("Alt-b previous", got[7])
+    assert.equals(9, #got)
     press("q")
     setup({ keymaps = { preset = false } })
     terminal.overview()
@@ -241,7 +243,7 @@ describe("terminal.overview", function()
     press("q")
     setup({ keymaps = { prev = false } })
     terminal.overview()
-    assert.equals("Alt-n next", lines()[5])
+    assert.equals("Alt-n next", lines()[7])
   end)
 
   it("names new, the digits and the way to the cheatsheet from the settings", function()
