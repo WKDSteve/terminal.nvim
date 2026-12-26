@@ -49,6 +49,7 @@ return {
     title = "<C-h/j/k/l> move between windows with a count and hand off into the neighbouring tmux or WezTerm pane",
     docs = "docs/navigation.md",
   },
+  -- No feature sheet: TESTS/tmux_backend_spec.lua and wezterm_backend_spec.lua run headless.
   {
     id = "terminal.backends",
     title = "Terminals run as Neovim's own :terminal or as panes of tmux or WezTerm",
@@ -68,6 +69,7 @@ return {
     title = "The terminals of a sessions.nvim session are saved with it and reopened hidden on load",
     docs = "docs/sessions.md",
   },
+  -- No feature sheet: TESTS/ask_spec.lua runs headless.
   {
     id = "terminal.ask",
     title = "A git hook or a script in a terminal asks its question in a Neovim dialog",
