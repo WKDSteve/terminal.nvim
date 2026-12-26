@@ -102,7 +102,12 @@ return {
       ["workflow-in-sync"] = { preset = "workflow-in-sync" },
       -- lua-language-server over lua/ and TESTS/ at Warning level (scripts/luals-check.sh writes the library paths);
       -- the hosted ubuntu leg installs the pinned release (ci.workflow.luals), a machine without it skips (77)
-      luals = { run = { "bash", "scripts/luals-check.sh" }, skip_exit = 77, timeout = "8m" },
+      luals = {
+        run = { "bash", "scripts/luals-check.sh" },
+        skip_exit = 77,
+        timeout = "8m",
+        before_land = true,
+      },
       -- the live smokes of the tmux backend and status exporter (TESTS/live/tmux.lua, nested.lua) against a real
       -- tmux; without tmux on PATH the step skips itself (77)
       ["tmux-live"] = {
