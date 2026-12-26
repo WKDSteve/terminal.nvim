@@ -1059,7 +1059,13 @@ function M.new(registry)
       if pid_ok and M.may_be_unexeced_fork(handle) then
         pcall(vim.uv.kill, pid, "sigkill")
       end
-      pcall(fn.jobstop, handle.job)
+      -- On Windows the job's own process is killed, never `jobstop`: Neovim ends every process whose parent pid equals
+      -- the job's there, without comparing start times, so it can take a stranger along whose dead parent had that pid
+      -- before. What the program started on its console ends with the console (ConPTY), a program it detached stays.
+      local killed = not M.forks and pid_ok and vim.uv.kill(pid, "sigkill") == 0
+      if not killed then
+        pcall(fn.jobstop, handle.job)
+      end
       -- Let the job actually end before its buffer goes away: deleting the buffer of a job that
       -- is still shutting down crashed Neovim 0.12 on Windows (0xC0000005, headless, splits).
       -- The wait is on the exit flag, which `on_exit` sets from a scheduled callback (`vim.wait`
@@ -1069,6 +1075,10 @@ function M.new(registry)
         return handle.exited == true
       end, 10)
       if not stopped then
+        if killed then
+          -- The kill did not end it: `jobstop` is what is left.
+          pcall(fn.jobstop, handle.job)
+        end
         -- Still running after the wait: the terminal is removed anyway (the user asked for it),
         -- but a job that survives its own `jobstop` is worth a line.
         vim.schedule(function()

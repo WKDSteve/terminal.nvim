@@ -1086,6 +1086,30 @@ describe("terminal.backends.native", function()
       )
     end)
 
+    it("close never calls jobstop on Windows, where it also ends strangers", function()
+      native.forks = vim.fn.has("win32") == 0 -- the platform as it is, not the simulated fork
+      local stops = 0
+      local real_stop = vim.fn.jobstop
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.fn.jobstop = function(job)
+        stops = stops + 1
+        return real_stop(job)
+      end
+      local ok, err = pcall(function()
+        local h = backend.spawn(spec({ name = "no-jobstop" }))
+        local pid = vim.fn.jobpid(h.job)
+        jobs.settle()
+        h.started_ns = vim.uv.hrtime() - 5e9
+        assert.is_true(backend.close(h))
+        assert.are.equal(vim.fn.has("win32") == 1 and 0 or 1, stops)
+        assert.is_false(jobs.process_alive(pid))
+      end)
+      vim.fn.jobstop = real_stop
+      if not ok then
+        error(err, 0)
+      end
+    end)
+
     it("close sends it SIGKILL before jobstop, a job that runs longer only jobstop", function()
       local calls = {}
       local real_kill, real_stop = vim.uv.kill, vim.fn.jobstop
