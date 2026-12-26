@@ -3,7 +3,8 @@
 ---
 --- `─ main ───────── 1  [2]  3*  4x  + ─`: the name on the left, the numbers of the project's
 --- terminals on the right. What does not fit goes in this order: the hints, the end of the name, the
---- numbers far from the active one, the name, and all but the active number.
+--- numbers far from the active one until it stands alone, then the name (its room goes to the numbers
+--- around the active one), and at last all but the active number.
 
 local M = {}
 
@@ -215,10 +216,11 @@ function M.fit(opts)
     if room >= NAME_MIN then
       return build(M.shorten(name, room, symbols.ellipsis), all)
     end
-    -- The numbers around the active one beside the shortest name, if there is one neighbour at least.
+    -- The shortest name beside the numbers around the active one, or beside that one alone: the name
+    -- and the active terminal stay in sight.
     local short = M.shorten(name, NAME_MIN, symbols.ellipsis)
     local some = around(tabs, active, room_beside(short), symbols)
-    if some and #some > 1 then
+    if some then
       return build(short, some)
     end
   end

@@ -82,13 +82,23 @@ describe("terminal.core.bar_text", function()
       "doc… ‹ 3 4 [5] ›",
       "doc… ‹ 4 [5] ›",
       "doc… ‹ [5] ›",
-      "‹ 4 [5] 6* 7",
-      "‹ 3 4 [5] ›",
+      "doc… [5]",
       "‹ 4 [5] ›",
       "‹ [5] ›",
       "[5]",
       "",
     }, steps)
+  end)
+
+  it("keeps the name beside the active number in a narrow window", function()
+    local many = {}
+    for n = 1, 7 do
+      many[n] = { number = n, active = n == 5 }
+    end
+    assert.equals("─ doc… ─ ‹ [5] › ─", (fit(18, { name = "docs/api/", tabs = many })))
+    assert.equals("─ doc… ─ [5] ─", (fit(14, { name = "docs/api/", tabs = many })))
+    -- too narrow for both: the numbers take the room of the name
+    assert.equals("─ ‹ 4 [5] › ─", (fit(13, { name = "docs/api/", tabs = many })))
   end)
 
   it("counts cells, not bytes, and keeps a wide character whole", function()
