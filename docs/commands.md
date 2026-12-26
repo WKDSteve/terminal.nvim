@@ -133,8 +133,9 @@ A window with a winbar of its own keeps it. Signs, parts and the whole bar are s
 │                                         │
 │  1-9 go to   + new   x close   q quit   │
 │  Alt-h  hide this one                   │
-│  Alt-n / Alt-p  next / previous         │
 │  Alt-+  new one                         │
+│  in a terminal only:                    │
+│  Alt-n / Alt-p  next / previous         │
 │  Alt-1 … Alt-9  go to that number       │
 │  Alt-?  open or close this              │
 │  :Terminal cheat  shell cheatsheet      │
@@ -144,8 +145,9 @@ A window with a winbar of its own keeps it. Signs, parts and the whole bar are s
 A digit, or `<CR>` on its line, goes to a terminal in the window you came from. `x` closes the one
 on the line, `+` starts one, `q`, `<Esc>` or `<A-?>` goes back. The keys below come from your settings
 (one that is off or that another action has is not listed), and those for `toggle`, `new`, `next`,
-`prev` and `overview` work in the overview too. The last line is the way to the shell's
-[cheatsheet](cheatsheet.md): the `cheatsheet` key when you set one, else `:Terminal cheat`. It keeps up
+`prev` and `overview` work in the overview too. The keys under `in a terminal only:` are bound in the terminals (and in the overview), not in other
+windows. Below them is the way to the shell's [cheatsheet](cheatsheet.md): the `cheatsheet` key when you set one,
+else `:Terminal cheat`. A line about a key that another action has, when there is one, comes last. It keeps up
 with the terminals while it is open: the cursor stays on its terminal, and when that one ends elsewhere
 it goes to the blank line below, so `x` never closes one that moved up.
 
