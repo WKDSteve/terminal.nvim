@@ -1067,8 +1067,9 @@ end
 ---@param handle Terminal.Handle
 ---@return Terminal.Handle
 local function successor(handle)
-  while handle.replaced_by do
-    handle = handle.replaced_by
+  local newer = handle.replaced_by
+  while newer do
+    handle, newer = newer, newer.replaced_by
   end
   return handle
 end
