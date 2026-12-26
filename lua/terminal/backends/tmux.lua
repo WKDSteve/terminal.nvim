@@ -270,6 +270,9 @@ function M.new(registry, runner, own_pane, opts)
         else
           vim.list_extend(args, { "-p", tostring(percent) })
         end
+      elseif type(size) == "number" and size > 1 and size < math.huge then
+        -- A count of cells: `-l` takes it in every version.
+        vim.list_extend(args, { "-l", ("%.0f"):format(math.floor(size)) })
       end
     end
     -- `-d`: the new pane is not selected, the user stays where they are.

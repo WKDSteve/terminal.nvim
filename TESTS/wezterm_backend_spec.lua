@@ -65,6 +65,24 @@ describe("terminal.backends.wezterm", function()
       assert.equals(h, registry:get("/proj::t1"))
     end)
 
+    it("sizes the pane with --cells when split.size is a count of cells", function()
+      backend.spawn(spec({ split = { size = 40.7 } }))
+      local argv = state.calls[#state.calls].argv
+      local i = vim.fn.index(argv, "--cells") + 1
+      assert.is_true(i > 0)
+      assert.equals("40", argv[i + 1])
+      assert.is_false(vim.tbl_contains(argv, "--percent"))
+    end)
+
+    it("leaves the size to wezterm when split.size is no usable number", function()
+      for n, size in ipairs({ 0, -3, math.huge, 0 / 0 }) do
+        backend.spawn(spec({ name = "u" .. n, split = { size = size } }))
+        local argv = state.calls[#state.calls].argv
+        assert.is_false(vim.tbl_contains(argv, "--cells"))
+        assert.is_false(vim.tbl_contains(argv, "--percent"))
+      end
+    end)
+
     it("maps split to --bottom, float to a right split, tab to spawn", function()
       backend.spawn(spec({ name = "a", layout = "split" }))
       assert.truthy(vim.tbl_contains(state.calls[#state.calls].argv, "--bottom"))

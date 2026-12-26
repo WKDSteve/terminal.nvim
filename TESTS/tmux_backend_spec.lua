@@ -252,6 +252,22 @@ describe("terminal.backends.tmux", function()
       assert.same({ "-l", "30%" }, { size_args("tmux master") })
     end)
 
+    it("gives a count of cells as -l <cells>, in every version", function()
+      for _, version in ipairs({ "tmux 2.9", "tmux 3.4" }) do
+        local runner
+        runner, state = fake()
+        state.version = version
+        tmux.new(registry_mod.new(), runner, "%0").spawn(spec({ split = { size = 40.7 } }))
+        local split = vim.tbl_filter(function(c)
+          return c[1] == "split-window"
+        end, state.executed)[1]
+        local i = vim.fn.index(split, "-l") + 1
+        assert.is_true(i > 0, version)
+        assert.equals("40", split[i + 1])
+        assert.is_false(vim.tbl_contains(split, "-p"))
+      end
+    end)
+
     it("asks for the version once, not on every spawn", function()
       backend.spawn(spec({ name = "a" }))
       backend.spawn(spec({ name = "b" }))

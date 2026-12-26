@@ -49,7 +49,7 @@ Driven through `wezterm cli`; needs `$WEZTERM_PANE` and `wezterm` on `$PATH`.
 
 | API | In WezTerm |
 |---|---|
-| `open` | `split-pane` (below for `split`, right for `vsplit` and `float`, sized by `split.size` when it is a fraction) or `spawn` (`tab`), started in the terminal's directory; the new pane takes focus |
+| `open` | `split-pane` (below for `split`, right for `vsplit` and `float`, sized by `split.size`, a fraction as a percentage and a larger number as a count of cells) or `spawn` (`tab`), started in the terminal's directory; the new pane takes focus |
 | `send` / `run` | `send-text --no-paste`, the text on **stdin** (no word of it can be read as an option) |
 | `toggle` | focuses the pane; when it is focused already, hands focus back to Neovim's pane |
 | `hide` | there is no hiding: focus goes back to Neovim's pane |
@@ -59,8 +59,6 @@ Driven through `wezterm cli`; needs `$WEZTERM_PANE` and `wezterm` on `$PATH`.
 Differences from `native`, on purpose:
 
 - **No floats.** `float` becomes a right split.
-- **`split.size` as a count of cells is ignored** (also by `tmux`): only a fraction (up to 1) sizes the
-  pane, anything larger leaves the size to the multiplexer.
 - **`env` is refused**: `wezterm cli` cannot set environment variables for a command.
 - **No shell in between**: a `shell` (or command) given as a string with arguments, `"pwsh -NoLogo"`, is split
   on white space for the pane (a string that is an executable as it stands, such as a path with spaces, is

@@ -228,6 +228,8 @@ function M.new(registry, runner, own_pane)
       local size = (spec.split or {}).size
       if type(size) == "number" and size > 0 and size <= 1 then
         vim.list_extend(args, { "--percent", tostring(math.floor(size * 100)) })
+      elseif type(size) == "number" and size > 1 and size < math.huge then
+        vim.list_extend(args, { "--cells", ("%.0f"):format(math.floor(size)) })
       end
     end
     if spec.cwd and spec.cwd ~= "" then
