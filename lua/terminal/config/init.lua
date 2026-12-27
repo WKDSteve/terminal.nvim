@@ -253,6 +253,30 @@ local DOMAINS = {
     end,
     want = "a whole number of milliseconds from 50 up",
   },
+  ["repos.refresh_ms"] = {
+    ok = function(v)
+      return finite(v) and whole(v) and v >= 50
+    end,
+    want = "a whole number of milliseconds from 50 up",
+  },
+  ["repos.local_interval_ms"] = {
+    ok = function(v)
+      return finite(v) and whole(v) and v >= 1
+    end,
+    want = "a whole number of milliseconds from 1 up",
+  },
+  ["repos.ci_interval_ms"] = {
+    ok = function(v)
+      return finite(v) and whole(v) and v >= 1
+    end,
+    want = "a whole number of milliseconds from 1 up",
+  },
+  ["repos.timeout_ms"] = {
+    ok = function(v)
+      return finite(v) and whole(v) and v >= 1
+    end,
+    want = "a whole number of milliseconds from 1 up",
+  },
   ["status.max_bytes"] = {
     ok = function(v)
       return finite(v) and whole(v) and v >= 1

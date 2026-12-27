@@ -68,6 +68,10 @@
 
 ---@class Terminal.ReposConfig
 ---@field keymaps Terminal.RepoKeymapsConfig|false
+---@field refresh_ms integer
+---@field local_interval_ms integer
+---@field ci_interval_ms integer
+---@field timeout_ms integer
 
 ---@class Terminal.CheatsheetConfig
 ---@field shell string Force a sheet by shell name; `""` detects it.
@@ -243,6 +247,10 @@
 
 ---@class Terminal.ReposOptions
 ---@field keymaps? Terminal.RepoKeymapsOptions|false Keys of the `:Terminal repos` float
+---@field refresh_ms? integer How often the open float redraws itself (from 50)
+---@field local_interval_ms? integer Smallest time between two `git status` runs of a repository
+---@field ci_interval_ms? integer Smallest time between two `gh` queries of a repository
+---@field timeout_ms? integer How long one `git` or `gh` process may run
 
 ---@class Terminal.CheatsheetOptions
 ---@field shell? string Force a sheet by shell name; `""` detects it.

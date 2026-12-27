@@ -1,16 +1,13 @@
 ---@module 'terminal.repos.panel'
 --- The view of the repository status area: a small float with one line per repository of the open
---- terminals. It refreshes itself while it is open (the data layer throttles the questions). Its
---- keys are named actions (`repos.keymaps`): ask again now, copy the approval command of the line,
---- open the run in the browser, close.
+--- terminals. It refreshes itself while it is open, every `repos.refresh_ms` (the data layer
+--- throttles the questions). Its keys are named actions (`repos.keymaps`): ask again now, copy the
+--- approval command of the line, open the run in the browser, close.
 ---@see terminal.repos
 
 local repos = require("terminal.repos")
 
 local M = {}
-
---- Seconds between two refreshes while the panel is open.
-M.REFRESH_MS = 15000
 
 ---@class Terminal.RepoPanelState
 ---@field buf? integer
@@ -190,7 +187,8 @@ function M.open(opts)
   M.refresh(opts)
   if opts.timer ~= false then
     state.timer = assert(vim.uv.new_timer())
-    state.timer:start(M.REFRESH_MS, M.REFRESH_MS, function()
+    local refresh_ms = require("terminal.config").get("repos.refresh_ms")
+    state.timer:start(refresh_ms, refresh_ms, function()
       vim.schedule(function()
         if M.is_open() then
           M.refresh(opts)

@@ -5,9 +5,9 @@
 --- `terminal.repos.panel`, the rules are in `terminal.repos.classify`.
 ---
 --- Both tools are asked through one injectable function (`Terminal.RepoExec`), so the specs hand in
---- a fake `git`/`gh`. Questions are throttled per repository: `git` every few seconds, `gh` once a
---- minute, and a repository whose CI question failed (offline, not logged in) is not asked again
---- before the next CI interval.
+--- a fake `git`/`gh`. Questions are throttled per repository (`repos.local_interval_ms` for `git`,
+--- `repos.ci_interval_ms` for `gh`), and a repository whose CI question failed (offline, not logged
+--- in) is not asked again before the next CI interval.
 ---@see terminal.repos.classify
 
 local classify = require("terminal.repos.classify")
@@ -15,12 +15,6 @@ local exec_result = require("terminal.core.exec").result
 
 local M = {}
 
---- Smallest time between two `git status` runs of one repository, milliseconds.
-M.LOCAL_INTERVAL_MS = 5000
---- Smallest time between two `gh` queries of one repository, milliseconds.
-M.CI_INTERVAL_MS = 60000
---- Seconds a single process may run.
-M.TIMEOUT_MS = 15000
 --- Most failed runs of one commit whose jobs are fetched to tell a guard refusal from a red run.
 M.MAX_FAILED_LOOKUPS = 5
 
@@ -64,11 +58,12 @@ local BACKGROUND_ENV = { GIT_OPTIONAL_LOCKS = "0" }
 --- repository's own configuration starts no program (`core.fsmonitor`) when the panel only looks at it.
 ---@type Terminal.RepoExec
 function M.default_exec(cmd, cwd, on_done)
+  local timeout_ms = require("terminal.config").get("repos.timeout_ms")
   local has_git, git = pcall(require, "lib.nvim.git")
   if cmd[1] == "git" and has_git and git.run_async then
     git.run_async(
       vim.list_slice(cmd, 2),
-      { dir = cwd, read_only = true, timeout_ms = M.TIMEOUT_MS, env = BACKGROUND_ENV },
+      { dir = cwd, read_only = true, timeout_ms = timeout_ms, env = BACKGROUND_ENV },
       function(res)
         on_done(res.code, res.stdout or "", res.stderr or "")
       end
@@ -78,7 +73,7 @@ function M.default_exec(cmd, cwd, on_done)
   local ok = pcall(
     vim.system,
     cmd,
-    { cwd = cwd, text = true, timeout = M.TIMEOUT_MS, env = BACKGROUND_ENV },
+    { cwd = cwd, text = true, timeout = timeout_ms, env = BACKGROUND_ENV },
     function(res)
       -- A killed `git` reports code 0 and a signal: its half list must not read as "clean".
       local r = exec_result(res)
@@ -298,8 +293,8 @@ end
 ---@field exec? Terminal.RepoExec Default `default_exec`
 ---@field force? boolean Ignore the throttle
 ---@field has_gh? boolean Test hook: whether `gh` exists (default: `vim.fn.executable("gh") == 1`)
----@field local_interval_ms? integer
----@field ci_interval_ms? integer
+---@field local_interval_ms? integer Default: `repos.local_interval_ms`
+---@field ci_interval_ms? integer Default: `repos.ci_interval_ms`
 
 --- Refresh the rows of `roots` (throttled) and hand them over, in the order of `roots`.
 ---@param roots string[]
@@ -313,8 +308,9 @@ function M.collect(roots, opts, on_done)
   if has_gh == nil then
     has_gh = vim.fn.executable("gh") == 1
   end
-  local local_ms = opts.local_interval_ms or M.LOCAL_INTERVAL_MS
-  local ci_ms = opts.ci_interval_ms or M.CI_INTERVAL_MS
+  local config = require("terminal.config")
+  local local_ms = opts.local_interval_ms or config.get("repos.local_interval_ms")
+  local ci_ms = opts.ci_interval_ms or config.get("repos.ci_interval_ms")
   local t = now_ms()
 
   local rows, pending = {}, 0

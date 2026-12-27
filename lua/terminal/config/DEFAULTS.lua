@@ -172,6 +172,14 @@ local DEFAULTS = {
   -- one, a list binds several keys, false drops it, preset = false binds none. They hold for the
   -- next time the float opens.
   repos = {
+    -- How often the open float redraws itself, milliseconds (from 50 up); read when it opens.
+    refresh_ms = 15000,
+    -- Smallest time between two `git status` runs of one repository, milliseconds.
+    local_interval_ms = 5000,
+    -- Smallest time between two `gh` queries of one repository, milliseconds.
+    ci_interval_ms = 60000,
+    -- How long one `git` or `gh` process may run before it is stopped, milliseconds.
+    timeout_ms = 15000,
     keymaps = {
       preset = true,
       -- Ask `git` and `gh` again now.

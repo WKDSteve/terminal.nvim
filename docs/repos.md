@@ -17,7 +17,7 @@ listens (softly) for `User ReposcopeCloned` (`data = { path, url }`) and redraws
 
 From `git status --porcelain=v1 -b`: `clean`, `N changed` (staged, unstaged and untracked files
 alike: in a shared checkout the changes of other sessions count too), `ahead N` (not pushed),
-`behind N`. Asked at most every 5 seconds per repository.
+`behind N`. Asked at most every 5 seconds per repository (`repos.local_interval_ms`).
 
 ## CI state
 
@@ -34,7 +34,7 @@ the worst state wins.
 | `cancelled`, `skipped`, `no run` | as named |
 | `n/a (reason)` | `gh` is not installed, not logged in or offline; the reason is `gh`'s first message line |
 
-Asked at most once a minute per repository, so `gh` is never polled in seconds. An offline
+Asked at most once a minute per repository (`repos.ci_interval_ms`). An offline
 machine or a missing `gh` is a message in the line, never an error.
 
 ### Waiting for approval
@@ -67,7 +67,27 @@ require("terminal").setup({
 })
 ```
 
-The float refreshes itself every 15 seconds while it is open; the intervals above still apply.
+## Intervals
+
+The float refreshes itself every 15 seconds while it is open. A refresh asks only what is due, so the
+two intervals above are lower bounds: a question goes out at the next refresh after its interval has
+passed, or at once with `r`. One `git` or `gh` process that runs longer than 15 seconds is stopped.
+All four times are options, in milliseconds (whole numbers from 1; `refresh_ms` from 50):
+
+```lua
+require("terminal").setup({
+  repos = {
+    refresh_ms = 15000,
+    local_interval_ms = 5000,
+    ci_interval_ms = 60000,
+    timeout_ms = 15000,
+  },
+})
+```
+
+`refresh_ms` holds for the next time the float opens, the other three from the next question on. A
+value outside its range is reported by `setup()` and the default stays. A short `ci_interval_ms`
+together with a short `refresh_ms` asks GitHub often and can run into its rate limit.
 
 ## Not covered
 

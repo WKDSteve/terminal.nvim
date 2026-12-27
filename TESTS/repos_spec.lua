@@ -861,3 +861,102 @@ describe("terminal.repos adopt (User ReposcopeCloned)", function()
     )
   end)
 end)
+
+describe("terminal.repos times (repos.*_ms)", function()
+  local config = require("terminal.config")
+  before_each(function()
+    repos.reset()
+    panel.close()
+  end)
+  after_each(function()
+    panel.close()
+    config.setup({})
+  end)
+
+  it("has the old values as defaults", function()
+    config.setup({})
+    assert.equals(15000, config.get("repos.refresh_ms"))
+    assert.equals(5000, config.get("repos.local_interval_ms"))
+    assert.equals(60000, config.get("repos.ci_interval_ms"))
+    assert.equals(15000, config.get("repos.timeout_ms"))
+  end)
+
+  it("reports 0, negative, fractional and non-numbers, and keeps the default", function()
+    local keys = { "refresh_ms", "local_interval_ms", "ci_interval_ms", "timeout_ms" }
+    for _, bad in ipairs({ 0, -1, 100.5, 0 / 0, math.huge, "100" }) do
+      for _, key in ipairs(keys) do
+        local problems = config.setup({ repos = { [key] = bad } })
+        assert.equals(1, #problems, key .. " = " .. tostring(bad))
+        assert.matches("repos." .. key, problems[1], 1, true)
+        assert.equals(require("terminal.config.DEFAULTS").repos[key], config.get("repos." .. key))
+      end
+    end
+    assert.equals(1, #config.setup({ repos = { refresh_ms = 49 } }))
+    assert.same({}, config.setup({ repos = { refresh_ms = 50, timeout_ms = 1 } }))
+  end)
+
+  it("asks git and gh again after the configured intervals", function()
+    local exec, calls = fake({ [STATUS] = { 0, "## main\n" }, [LIST] = { 0, "[]" } })
+    local function ask()
+      collect({ "/r/a" }, { exec = exec, has_gh = true })
+      vim.wait(20)
+    end
+    config.setup({ repos = { local_interval_ms = 1 } })
+    ask()
+    ask()
+    assert.equals(3, #calls, "git twice, gh once")
+    repos.reset()
+    config.setup({ repos = { ci_interval_ms = 1 } })
+    ask()
+    ask()
+    assert.equals(6, #calls, "git once, gh twice")
+  end)
+
+  it("stops a git or gh process after repos.timeout_ms", function()
+    config.setup({ repos = { timeout_ms = 1234 } })
+    local seen = {}
+    local kept_git, kept_system = package.loaded["lib.nvim.git"], vim.system
+    package.loaded["lib.nvim.git"] = {
+      run_async = function(_, opts)
+        seen.git = opts.timeout_ms
+      end,
+    }
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.system = function(_, opts)
+      seen.gh = opts.timeout
+      return {}
+    end
+    repos.default_exec({ "git", "status" }, ".", function() end)
+    repos.default_exec({ "gh", "run" }, ".", function() end)
+    package.loaded["lib.nvim.git"], vim.system = kept_git, kept_system
+    assert.same({ git = 1234, gh = 1234 }, seen)
+  end)
+
+  it("redraws the float every repos.refresh_ms", function()
+    config.setup({ repos = { refresh_ms = 4321 } })
+    local seen
+    local original = vim.uv.new_timer
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.uv.new_timer = function()
+      return {
+        start = function(_, timeout, again)
+          seen = { timeout, again }
+        end,
+        stop = function() end,
+        close = function() end,
+        is_closing = function()
+          return false
+        end,
+      }
+    end
+    panel.open({
+      list = function()
+        return {}
+      end,
+      collect = { exec = fake({}), has_gh = false },
+    })
+    vim.uv.new_timer = original
+    panel.close()
+    assert.same({ 4321, 4321 }, seen)
+  end)
+end)

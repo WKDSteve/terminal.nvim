@@ -179,6 +179,10 @@ require("terminal").setup({
   -- The keys of the `:Terminal repos` float (see repos.md), named actions like `keymaps`: a string
   -- moves one, a list binds several keys, false drops it, preset = false binds none.
   repos = {
+    refresh_ms = 15000,        -- how often the open float redraws itself (from 50); read when it opens
+    local_interval_ms = 5000,  -- smallest time between two `git status` runs of one repository
+    ci_interval_ms = 60000,    -- smallest time between two `gh` queries of one repository
+    timeout_ms = 15000,        -- how long one `git` or `gh` process may run before it is stopped
     keymaps = {
       preset = true,
       refresh = "r",                       -- ask git and gh again now

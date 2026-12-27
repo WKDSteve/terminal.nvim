@@ -213,6 +213,11 @@ same way; it holds for the next time the float opens):
   <CR>             open               open the newest CI run in the browser
   q <Esc>          close              close the float
 
+The times of that float are options in milliseconds: `repos.refresh_ms` (redraw,
+15000, from 50), `repos.local_interval_ms` (`git status` at most this often,
+5000), `repos.ci_interval_ms` (the same for `gh`, 60000) and `repos.timeout_ms`
+(one process, 15000). See docs/repos.md.
+
 ==============================================================================
 5. CONFIGURATION                                              *terminal-config*
 
