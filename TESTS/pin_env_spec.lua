@@ -1,4 +1,4 @@
----@diagnostic disable: undefined-field, redundant-parameter, duplicate-set-field
+---@diagnostic disable: undefined-field, redundant-parameter, duplicate-set-field, missing-return, missing-fields, need-check-nil
 -- TESTS/pin_env_spec.lua -- `pin` never starts a command again without the `env` it was run with.
 --
 -- No process is started: `jobstart` and the multiplexer are doubles.
