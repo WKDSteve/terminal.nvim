@@ -61,7 +61,7 @@ docs/backends.md, docs/status.md and docs/navigation.md.
                                 the old output is gone.
 :Terminal adopt [name]          View a pane's screen in a read-only buffer.
 :Terminal output [name]         Open what a native terminal printed in the
-                                reading copy of casedesk.nvim (:Log view).
+                                reading copy of another plugin (:Log view).
 :Terminal repos                 Float: local state and CI of the repositories of
                                 the open terminals (see docs/repos.md).
 :Terminal list                  Pick one of this project's terminals (open,
