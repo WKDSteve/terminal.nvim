@@ -115,6 +115,10 @@ local function with_rerun(spec, rerun)
   end
   with_window(spec, rerun.title, rerun.float)
   spec.on_exit = CLOSE_MODES[rerun.close or "never"] or spec.on_exit
+  -- Kept on the handle for a `pin`; a session sidecar never gets it (`sessions.run_fields`).
+  if rerun.env and next(rerun.env) ~= nil then
+    spec.env = vim.tbl_extend("force", spec.env or {}, rerun.env)
+  end
   spec.rerun = vim.deepcopy(rerun)
 end
 
@@ -1482,12 +1486,9 @@ local function run_direct(b, cmd, opts, at)
   spec.cmd = cmd
   -- The exit handling and window, kept on the handle: a saved session (and a pin that has to
   -- start the native terminal again) starts the command with the same ones.
-  with_rerun(spec, { close = opts.close, title = opts.title, float = opts.float })
+  with_rerun(spec, { close = opts.close, title = opts.title, float = opts.float, env = opts.env })
   if opts.session == false then
     spec.session = false
-  end
-  if opts.env then
-    spec.env = vim.tbl_extend("force", spec.env or {}, opts.env)
   end
   -- What the backend is known to refuse (an `env` a multiplexer pane cannot take, a layout it
   -- does not know) is found out BEFORE the earlier terminal of the name is closed: such a run

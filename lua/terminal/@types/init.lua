@@ -418,6 +418,7 @@
 ---@field close? "always"|"success"|"never"
 ---@field title? string
 ---@field float? table Overrides of the `float` config
+---@field env? table<string, string> Kept in memory only, so that a `pin` does not drop it
 
 --- The extras `build_spec` takes on top of the configuration.
 ---@class Terminal.SpawnExtra
