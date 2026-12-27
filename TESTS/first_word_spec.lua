@@ -72,7 +72,7 @@ describe("a terminal name is never cut at its first blank", function()
         "Terminal cheat bash powershell",
       }) do
         ran = {}
-        pcall(vim.cmd, line)
+        pcall(vim.api.nvim_command, line)
         assert.same({}, ran, "nothing runs for " .. line)
       end
       ran = {}
