@@ -37,7 +37,8 @@ local LAYOUTS = require("terminal.backends").LAYOUTS
 ---@param kind "TERMINAL"|"TERMINAL_LIVE"
 ---@return Lib.UserCmd.Composer.ArgSpec[]
 local function name_arg(desc, kind)
-  return { { name = "name", type = kind, optional = true, desc = desc } }
+  -- `greedy`: a name may hold blanks, so it is the rest of the line, not its first word.
+  return { { name = "name", type = kind, optional = true, greedy = true, desc = desc } }
 end
 
 ---@internal
@@ -521,6 +522,8 @@ function M.setup()
     -- The command-level range comes from the verb, not from the first route that sets one:
     -- without this `:'<,'>Terminal send selection` fails with E481 (`send line` has none).
     range = true,
+    -- A word no argument takes is refused instead of dropped: `list x` must not list.
+    strict = true,
     default = function()
       terminal.toggle()
     end,
@@ -687,6 +690,8 @@ function M.setup()
       send_route("file"),
       {
         path = { "run" },
+        -- The words after the flags are the command, read from the raw line.
+        strict = false,
         flags = {
           {
             name = "name",

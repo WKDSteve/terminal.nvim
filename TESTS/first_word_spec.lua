@@ -50,6 +50,43 @@ describe("a terminal name is never cut at its first blank", function()
     vim.notify = real_notify
   end)
 
+  it("routes without a name refuse surplus words and do nothing", function()
+    local names = { "new", "next", "prev", "overview", "pick", "cheatsheet", "run" }
+    local kept, ran = {}, {}
+    for _, name in ipairs(names) do
+      kept[name] = terminal[name]
+      terminal[name] = function()
+        ran[#ran + 1] = name
+        return true
+      end
+    end
+    local passed, err = pcall(function()
+      vim.cmd("Terminal next")
+      assert.same({ "next" }, ran, "the control runs")
+      for _, line in ipairs({
+        "Terminal new server",
+        "Terminal next 2",
+        "Terminal prev 2",
+        "Terminal overview all",
+        "Terminal list all",
+        "Terminal cheat bash powershell",
+      }) do
+        ran = {}
+        pcall(vim.cmd, line)
+        assert.same({}, ran, "nothing runs for " .. line)
+      end
+      ran = {}
+      vim.cmd("Terminal run --direct echo a b")
+      assert.same({ "run" }, ran, "the words of run are its command, not surplus")
+    end)
+    for name, fn in pairs(kept) do
+      terminal[name] = fn
+    end
+    if not passed then
+      error(err, 0)
+    end
+  end)
+
   for _, v in ipairs(VERBS) do
     it(v.verb .. ": one word and an escaped blank arrive as typed", function()
       vim.cmd(v.line:format("build"))
