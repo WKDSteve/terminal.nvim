@@ -99,7 +99,7 @@ describe("a terminal name is never cut at its first blank", function()
 
     it(v.verb .. ": an unescaped blank reaches the whole name or nothing", function()
       -- a refusal may raise, so the line is run protected
-      pcall(vim.cmd, v.line:format("my server"))
+      pcall(vim.api.nvim_command, v.line:format("my server"))
       assert.is_true(#calls <= 1, "at most one call")
       if calls[1] then
         assert.equals("my server", calls[1].name)
