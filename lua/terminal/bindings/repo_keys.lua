@@ -14,7 +14,8 @@ local ORDER = { "refresh", "copy", "open", "close" }
 ---@param opts? Terminal.RepoPanelOpts What `refresh` is called with
 ---@return nil
 function M.register(buf, opts)
-  local defaults = require("terminal.config.DEFAULTS").repos.keymaps
+  -- (the defaults are always a table; `false` is something only a user sets)
+  local defaults = require("terminal.config.DEFAULTS").repos.keymaps --[[@as Terminal.RepoKeymapsConfig]]
   local function action(name, desc, rhs)
     return { default = defaults[name], mode = "n", desc = desc, rhs = rhs, opts = { nowait = true } }
   end
