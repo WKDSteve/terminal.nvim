@@ -1311,6 +1311,15 @@ function M.pick(opts)
       return close_impl(known_target(target.root, target.name))
     end,
     send = function(text, target)
+      -- The prompt was answered later: the line was meant for what ran in the picked terminal, and a
+      -- new shell in place of a closed one would run it.
+      if not state.registry:find(target.root, target.name) then
+        local msg = ("terminal '%s': it was closed meanwhile, the text was not sent"):format(
+          target.name
+        )
+        fail(msg)
+        return false, msg
+      end
       return send_impl(text, { newline = target.newline }, known_target(target.root, target.name))
     end,
   }, opts)
