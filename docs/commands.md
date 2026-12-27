@@ -201,6 +201,8 @@ of a block with blanks; the text sent ends at the last character of each row.
 
 `send` only **types**: the text appears at the prompt. `--exec` adds the Enter key.
 This is deliberate — a selection that contains a line break would otherwise run each line.
+Without `--exec` a line with a control character other than a Tab (a CR, `^O`, a NUL byte) is not
+sent: typed into a shell it could run the line. The CR that ends a CRLF line is always left out.
 
 ## `run`
 
