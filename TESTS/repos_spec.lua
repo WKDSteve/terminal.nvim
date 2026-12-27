@@ -766,12 +766,30 @@ describe("terminal.repos.panel keys (repos.keymaps)", function()
       said[#said + 1] = msg
     end
     config.setup({ repos = { keymaps = { refrsh = "R" } } })
-    require("terminal.repos.panel").register_keys()
+    require("terminal.bindings.repo_keys").register()
     vim.wait(200, function()
       return #said > 0
     end, 10)
     vim.notify = original
     assert.matches("refrsh %(did you mean refresh%?%)", table.concat(said, " "))
+  end)
+
+  it("setup() makes the actions known without loading the float or the repository data", function()
+    local kept = {}
+    local mods =
+      { "terminal", "terminal.repos", "terminal.repos.panel", "terminal.bindings.repo_keys" }
+    for _, mod in ipairs(mods) do
+      kept[mod], package.loaded[mod] = package.loaded[mod], nil
+    end
+    require("terminal").setup({})
+    local loaded = {
+      panel = package.loaded["terminal.repos.panel"] ~= nil,
+      keys = package.loaded["terminal.bindings.repo_keys"] ~= nil,
+    }
+    for _, mod in ipairs(mods) do
+      package.loaded[mod] = kept[mod]
+    end
+    assert.same({ panel = false, keys = true }, loaded)
   end)
 end)
 
