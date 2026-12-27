@@ -135,7 +135,8 @@ local DEFAULTS = {
     -- Set another key there (e.g. "<A-y>"), or false to drop it.
     copy_buffer = "<C-S-c>",
     -- Off by default: <C-l> reaches the shell and clears the screen there, like in any terminal.
-    -- Set a key to have the plugin type `cls` / `clear` for you instead.
+    -- Set a key to have the plugin type `cls` / `clear` for you instead. Whatever is already typed at
+    -- the prompt is dropped first, so the key never runs it.
     clear = false,
     window_left = "<C-h>",
     window_down = "<C-j>",

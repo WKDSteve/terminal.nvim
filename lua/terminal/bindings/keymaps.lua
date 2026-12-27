@@ -35,10 +35,23 @@ local function clear_screen()
   local word = (kind == "cmd" or kind == "powershell") and "cls" or "clear"
   -- Enter is CR on Windows: cmd.exe drops an LF, the word would stay at the prompt and the next
   -- command would be typed behind it.
-  if require("lib.nvim.cross.platform.is_windows")() then
-    vim.fn.chansend(job, word .. "\r")
+  local windows = require("lib.nvim.cross.platform.is_windows")()
+  -- Whatever is already typed at the prompt goes first: the Enter of the word would run it.
+  if windows and word == "cls" then
+    -- Esc empties the line of cmd and of PSReadLine. It has to arrive alone, or it is read as
+    -- the Alt of the next key.
+    vim.fn.chansend(job, "\27")
+    vim.defer_fn(function()
+      pcall(vim.fn.chansend, job, word .. "\r")
+    end, 100)
+    return
+  end
+  -- Ctrl-E Ctrl-U: to the end of the line, then drop it (readline, zsh, fish, the tty)
+  local line = "\5\21" .. word
+  if windows then
+    vim.fn.chansend(job, line .. "\r")
   else
-    vim.fn.chansend(job, { word, "" })
+    vim.fn.chansend(job, { line, "" })
   end
 end
 

@@ -123,10 +123,20 @@ describe("terminal bindings", function()
       vim.b.terminal_job_id = 1
       local windows = require("lib.nvim.cross.platform.is_windows")()
       local function entered(word)
-        if windows then
-          return word .. "\r"
+        if windows and word == "cls" then
+          return "cls\r"
+        elseif windows then
+          return "\5\21" .. word .. "\r"
         end
-        return { word, "" }
+        return { "\5\21" .. word, "" }
+      end
+      -- (on Windows `cls` follows the Esc that empties the line)
+      local function press()
+        typed = nil
+        map("t", "<A-l>").callback()
+        vim.wait(1000, function()
+          return typed ~= nil and typed ~= "\27"
+        end, 10)
       end
       local ok, err = pcall(function()
         for shell, want in pairs({
@@ -138,13 +148,12 @@ describe("terminal bindings", function()
           ["powershell.exe"] = "cls",
         }) do
           terminal.setup({ shell = shell, keymaps = { clear = "<A-l>" } })
-          typed = nil
-          map("t", "<A-l>").callback()
+          press()
           assert.same(entered(want), typed, shell)
         end
         -- an argv shell: its first word decides
         terminal.setup({ shell = { "pwsh", "-NoLogo" }, keymaps = { clear = "<A-l>" } })
-        map("t", "<A-l>").callback()
+        press()
         assert.same(entered("cls"), typed)
       end)
       -- Restore the original.
