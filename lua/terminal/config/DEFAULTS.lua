@@ -168,6 +168,22 @@ local DEFAULTS = {
     overview = "<A-?>",
   },
 
+  -- The float of `:Terminal repos`. Its keys are named actions like `keymaps` below: a string moves
+  -- one, a list binds several keys, false drops it, preset = false binds none. They hold for the
+  -- next time the float opens.
+  repos = {
+    keymaps = {
+      preset = true,
+      -- Ask `git` and `gh` again now.
+      refresh = "r",
+      -- Copy the approval command of the repository on the line.
+      copy = "y",
+      -- Open the newest CI run of the line in the browser.
+      open = "<CR>",
+      close = { "q", "<Esc>" },
+    },
+  },
+
   -- Moving between windows past Neovim's edge: when nothing is further in that direction, the
   -- multiplexer around Neovim focuses the neighbouring pane. "auto" asks tmux inside tmux and
   -- WezTerm inside WezTerm; a name, a list of names, or false (never hand off) also work.

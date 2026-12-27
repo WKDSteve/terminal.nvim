@@ -60,14 +60,15 @@ Normal mode, this window only (`:Terminal cheat`, see [cheatsheet.md](cheatsheet
 
 ### In the repository status window
 
-Normal mode, this window only (`:Terminal repos`, see [repos.md](repos.md)).
+Normal mode, this window only (`:Terminal repos`, see [repos.md](repos.md#keys-in-the-float)). Set
+with `repos = { keymaps = { ... } }`.
 
-| Key | Does |
-|---|---|
-| `r` | Ask `git` and `gh` again now. |
-| `y` | Copy the approval command of the repository on this line. |
-| `<CR>` | Open the newest CI run of the line in the browser. |
-| `q` `<Esc>` | Close. |
+| Action | Default | Does |
+|---|---|---|
+| `refresh` | `r` | Ask `git` and `gh` again now. |
+| `copy` | `y` | Copy the approval command of the repository on this line. |
+| `open` | `<CR>` | Open the newest CI run of the line in the browser. |
+| `close` | `q` `<Esc>` | Close. |
 
 ### In a tree view
 

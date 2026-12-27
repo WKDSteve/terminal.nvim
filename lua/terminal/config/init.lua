@@ -78,9 +78,16 @@ local WIDE_TYPES = {
 
 ---@internal
 --- Tables whose own keys are the user's (not part of the schema): not descended into.
---- `keymaps` is checked by `lib.nvim.bindings.keymap.register`, which names a wrong action.
+--- `keymaps` and `repos.keymaps` are checked by `lib.nvim.bindings.keymap.register`, which names a
+--- wrong action.
 ---@type table<string, true>
-local OPEN_TABLES = { env = true, keymaps = true, ["cheatsheet.shells"] = true }
+local OPEN_TABLES =
+  { env = true, keymaps = true, ["repos.keymaps"] = true, ["cheatsheet.shells"] = true }
+
+---@internal
+--- The tables of keys: `false` in place of the table binds none of them.
+---@type table<string, true>
+local KEY_TABLES = { keymaps = true, ["repos.keymaps"] = true }
 
 ---@internal
 --- Lists of autocommand event names: every entry must be an event Neovim knows. A bad name would
@@ -413,7 +420,7 @@ function M.validate(schema, opts, prefix)
         if next(v) ~= nil then
           clean[k] = v
         end
-      elseif path == "keymaps" and v == false then
+      elseif KEY_TABLES[path] and v == false then
         clean[k] = v
       else
         problems[#problems + 1] = ("config key '%s' should be a table, got %s"):format(

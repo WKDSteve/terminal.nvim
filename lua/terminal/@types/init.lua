@@ -59,6 +59,16 @@
 ---@field goto string|string[]|false A pattern with `%d` for the digit 1 to 9
 ---@field overview string|string[]|false
 
+---@class Terminal.RepoKeymapsConfig
+---@field preset boolean
+---@field refresh string|string[]|false
+---@field copy string|string[]|false
+---@field open string|string[]|false
+---@field close string|string[]|false
+
+---@class Terminal.ReposConfig
+---@field keymaps Terminal.RepoKeymapsConfig|false
+
 ---@class Terminal.CheatsheetConfig
 ---@field shell string Force a sheet by shell name; `""` detects it.
 ---@field dir string Folder of `<shell>.md` files, searched before the built-in sheets.
@@ -168,6 +178,7 @@
 ---@field sessions Terminal.SessionsConfig
 ---@field cheatsheet Terminal.CheatsheetConfig
 ---@field keymaps Terminal.KeymapsConfig
+---@field repos Terminal.ReposConfig
 ---@field tree boolean|Terminal.TreeOptions "Terminal here" on a node of a tree view (`terminal.integrations.tree`)
 ---@field commands boolean
 
@@ -222,6 +233,16 @@
 ---@field prev? string|string[]|false
 ---@field goto? string|string[]|false A pattern with `%d` for the digit 1 to 9
 ---@field overview? string|string[]|false
+
+---@class Terminal.RepoKeymapsOptions
+---@field preset? boolean `false` binds none of them.
+---@field refresh? string|string[]|false
+---@field copy? string|string[]|false
+---@field open? string|string[]|false
+---@field close? string|string[]|false
+
+---@class Terminal.ReposOptions
+---@field keymaps? Terminal.RepoKeymapsOptions|false Keys of the `:Terminal repos` float
 
 ---@class Terminal.CheatsheetOptions
 ---@field shell? string Force a sheet by shell name; `""` detects it.
@@ -283,6 +304,7 @@
 ---@field sessions? Terminal.SessionsOptions
 ---@field cheatsheet? Terminal.CheatsheetOptions
 ---@field keymaps? Terminal.KeymapsOptions
+---@field repos? Terminal.ReposOptions
 ---@field tree? boolean|Terminal.TreeOptions "Terminal here" on a node of a tree view: `true` (default) offers it, a table also puts it on a key in the tree buffer, `false` does not offer it
 ---@field commands? boolean
 

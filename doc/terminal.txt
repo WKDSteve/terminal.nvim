@@ -205,6 +205,14 @@ In the terminals of this plugin only, normal and terminal mode:
 Move one with `keymaps = { toggle = "<A-x>" }`, drop one with `false`, bind
 nothing with `preset = false`.
 
+In the float of `:Terminal repos` only, Normal mode (`repos.keymaps`, set the
+same way; it holds for the next time the float opens):
+
+  r                refresh            ask git and gh again now
+  y                copy               copy the approval command of the line
+  <CR>             open               open the newest CI run in the browser
+  q <Esc>          close              close the float
+
 ==============================================================================
 5. CONFIGURATION                                              *terminal-config*
 

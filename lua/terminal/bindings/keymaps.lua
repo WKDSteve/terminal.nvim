@@ -431,6 +431,8 @@ function M.setup(cfg)
     require("terminal.notify").warn(wrong)
   end
   register_in_terminals(cfg.keymaps, nil)
+  -- (the keys of the repository float are bound when it opens; a wrong name is reported now)
+  require("terminal.repos.panel").register_keys()
   -- The terminals that are open already: what an earlier `setup()` set goes, the new keys come.
   for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
     -- (the overview has the variable too, and keys of its own)

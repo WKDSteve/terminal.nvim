@@ -698,6 +698,83 @@ describe("terminal.repos.panel", function()
   end)
 end)
 
+describe("terminal.repos.panel keys (repos.keymaps)", function()
+  local config = require("terminal.config")
+  local opts = {
+    timer = false,
+    list = function()
+      return {}
+    end,
+    collect = { exec = fake({}), has_gh = true },
+  }
+
+  --- The keys bound in the float, sorted.
+  ---@return string
+  local function bound()
+    local keys = vim.tbl_map(function(map)
+      return map.lhs
+    end, vim.api.nvim_buf_get_keymap(panel.open(opts), "n"))
+    table.sort(keys)
+    return table.concat(keys, " ")
+  end
+
+  before_each(function()
+    repos.reset()
+    panel.close()
+    config.setup({})
+  end)
+  after_each(function()
+    panel.close()
+    config.setup({})
+  end)
+
+  it("the defaults are r, y, <CR>, q and <Esc>", function()
+    assert.equals("<CR> <Esc> q r y", bound())
+  end)
+
+  it("an action moves to another key or several, the next time the float opens", function()
+    assert.equals("<CR> <Esc> q r y", bound())
+    assert.same(
+      {},
+      config.setup({ repos = { keymaps = { refresh = "R", copy = { "c", "C" }, close = { "x" } } } })
+    )
+    panel.close()
+    assert.equals("<CR> C R c x", bound())
+    vim.api.nvim_feedkeys("x", "x", false)
+    assert.is_false(panel.is_open())
+  end)
+
+  it("false drops one action and leaves the others", function()
+    config.setup({ repos = { keymaps = { open = false, close = false } } })
+    assert.equals("r y", bound())
+  end)
+
+  it("preset = false and keymaps = false bind nothing", function()
+    config.setup({ repos = { keymaps = { preset = false } } })
+    assert.equals("", bound())
+    panel.close()
+    assert.same({}, config.setup({ repos = { keymaps = false } }))
+    assert.equals("", bound())
+  end)
+
+  it("setup() reports an action that does not exist", function()
+    local said = {}
+    local original = vim.notify
+    -- Test double: what is said, remembered; restored below.
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.notify = function(msg)
+      said[#said + 1] = msg
+    end
+    config.setup({ repos = { keymaps = { refrsh = "R" } } })
+    require("terminal.repos.panel").register_keys()
+    vim.wait(200, function()
+      return #said > 0
+    end, 10)
+    vim.notify = original
+    assert.matches("refrsh %(did you mean refresh%?%)", table.concat(said, " "))
+  end)
+end)
+
 describe("terminal.repos adopt (User ReposcopeCloned)", function()
   before_each(function()
     repos.reset()

@@ -176,6 +176,18 @@ require("terminal").setup({
                                            -- (cheatsheet = "<A-?>") stays there, the overview says so
   },
 
+  -- The keys of the `:Terminal repos` float (see repos.md), named actions like `keymaps`: a string
+  -- moves one, a list binds several keys, false drops it, preset = false binds none.
+  repos = {
+    keymaps = {
+      preset = true,
+      refresh = "r",                       -- ask git and gh again now
+      copy = "y",                          -- copy the approval command of the line
+      open = "<CR>",                       -- open the newest CI run in the browser
+      close = { "q", "<Esc>" },
+    },
+  },
+
   -- Moving between windows past Neovim's edge (see navigation.md).
   navigate = {
     handoff = "auto",       -- "auto" | "tmux" | "wezterm" | { "wezterm" } | false

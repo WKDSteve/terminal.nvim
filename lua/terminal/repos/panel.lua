@@ -1,8 +1,8 @@
 ---@module 'terminal.repos.panel'
 --- The view of the repository status area: a small float with one line per repository of the open
---- terminals. It refreshes itself while it is open (the data layer throttles the questions), and
---- offers `r` (ask again now), `y` (copy the approval command of the line), `<CR>` (open the run
---- in the browser) and `q`.
+--- terminals. It refreshes itself while it is open (the data layer throttles the questions). Its
+--- keys are named actions (`repos.keymaps`): ask again now, copy the approval command of the line,
+--- open the run in the browser, close.
 ---@see terminal.repos
 
 local repos = require("terminal.repos")
@@ -115,6 +115,52 @@ local function row_under_cursor()
   return state.rows[vim.api.nvim_win_get_cursor(state.win)[1]]
 end
 
+--- Register the keys of the float (`repos.keymaps`) and bind them in `buf`. Without a buffer the
+--- actions are only made known, so that `setup()` reports a wrong action name. `close` is the last
+--- one: a key given to two actions goes to the later one, so it can still close the float.
+---@param buf? integer
+---@param opts? Terminal.RepoPanelOpts What `refresh` is called with
+---@return nil
+function M.register_keys(buf, opts)
+  local defaults = require("terminal.config.DEFAULTS").repos.keymaps
+  local function action(name, desc, rhs)
+    return { default = defaults[name], mode = "n", desc = desc, rhs = rhs, opts = { nowait = true } }
+  end
+  local actions = {
+    refresh = action("refresh", "Ask git and gh again now", function()
+      M.refresh(vim.tbl_extend("force", opts or {}, { force = true }))
+    end),
+    copy = action("copy", "Copy the approval command of the repository", function()
+      local row = row_under_cursor()
+      if row and row.trust then
+        vim.fn.setreg("+", row.trust)
+        vim.fn.setreg('"', row.trust)
+        require("terminal.notify").info("copied: " .. row.trust)
+      elseif row then
+        require("terminal.notify").info(row.name .. ": nothing to approve")
+      end
+    end),
+    open = action("open", "Open the newest CI run in the browser", function()
+      local row = row_under_cursor()
+      if row and row.run_url and row.run_url:match("^https?://") then
+        -- On Windows and WSL the default command of `vim.ui.open` reads the address as command text.
+        if vim.fn.has("win32") == 1 or vim.fn.has("wsl") == 1 then
+          require("lib.nvim.cross.open_default")(row.run_url)
+        else
+          vim.ui.open(row.run_url)
+        end
+      end
+    end),
+    close = action("close", "Close the repository status", M.close),
+  }
+  require("lib.nvim.bindings.keymap").register(
+    "terminal",
+    { order = { "refresh", "copy", "open", "close" }, actions = actions },
+    require("terminal.config").get("repos.keymaps"),
+    { surface = "repos", buffer = buf, bind = buf ~= nil }
+  )
+end
+
 --- Open (or focus) the panel.
 ---@param opts? Terminal.RepoPanelOpts
 ---@return integer buf
@@ -146,35 +192,7 @@ function M.open(opts)
   })
   state.buf, state.win = buf, win
 
-  local function map(lhs, fn, desc)
-    vim.keymap.set("n", lhs, fn, { buffer = buf, nowait = true, desc = desc })
-  end
-  map("q", M.close, "Close the repository status")
-  map("<Esc>", M.close, "Close the repository status")
-  map("r", function()
-    M.refresh(vim.tbl_extend("force", opts, { force = true }))
-  end, "Ask git and gh again now")
-  map("y", function()
-    local row = row_under_cursor()
-    if row and row.trust then
-      vim.fn.setreg("+", row.trust)
-      vim.fn.setreg('"', row.trust)
-      require("terminal.notify").info("copied: " .. row.trust)
-    elseif row then
-      require("terminal.notify").info(row.name .. ": nothing to approve")
-    end
-  end, "Copy the approval command of the repository")
-  map("<CR>", function()
-    local row = row_under_cursor()
-    if row and row.run_url and row.run_url:match("^https?://") then
-      -- On Windows and WSL the default command of `vim.ui.open` reads the address as command text.
-      if vim.fn.has("win32") == 1 or vim.fn.has("wsl") == 1 then
-        require("lib.nvim.cross.open_default")(row.run_url)
-      else
-        vim.ui.open(row.run_url)
-      end
-    end
-  end, "Open the newest CI run in the browser")
+  M.register_keys(buf, opts)
 
   vim.api.nvim_create_autocmd("BufWipeout", {
     buffer = buf,

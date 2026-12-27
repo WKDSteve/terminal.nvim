@@ -48,12 +48,24 @@ the run is `RED`.
 
 ## Keys in the float
 
-| Key | Does |
-|---|---|
-| `r` | ask `git` and `gh` again now (ignores the intervals) |
-| `y` | copy the approval command of the line (`testing ci trust <owner/repo> <sha>`) |
-| `<CR>` | open the newest run of the line in the browser |
-| `q`, `<Esc>` | close |
+| Action | Default | Does |
+|---|---|---|
+| `refresh` | `r` | ask `git` and `gh` again now (ignores the intervals) |
+| `copy` | `y` | copy the approval command of the line (`testing ci trust <owner/repo> <sha>`) |
+| `open` | `<CR>` | open the newest run of the line in the browser |
+| `close` | `q`, `<Esc>` | close |
+
+The keys are set with `repos.keymaps`, in the same way as [`keymaps`](BINDINGS.md#keymaps): a string
+moves an action, a list binds several keys, `false` drops it, and `preset = false` (or
+`repos = { keymaps = false }`) binds none, so the float is left with `:q`. A list replaces the default
+list. A key given to two actions goes to the later one in the table above. A change holds for the next
+time the float opens.
+
+```lua
+require("terminal").setup({
+  repos = { keymaps = { refresh = "R", copy = { "y", "c" }, open = false } },
+})
+```
 
 The float refreshes itself every 15 seconds while it is open; the intervals above still apply.
 
