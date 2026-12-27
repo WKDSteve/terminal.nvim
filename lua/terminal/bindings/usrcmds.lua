@@ -405,6 +405,22 @@ local function send_route(what)
       if not lines then
         return
       end
+      -- The CR of a CRLF line read as `fileformat=unix` is part of its end, not of its text.
+      lines = vim.tbl_map(function(line)
+        return (line:gsub("\r$", ""))
+      end, lines)
+      if ctx.flags.exec ~= true then
+        for _, line in ipairs(lines) do
+          -- Typed into a shell a control character is a key: a CR or ^O runs the line. (A NUL byte of
+          -- the buffer arrives here as a line feed.)
+          if line:gsub("\t", ""):find("%c") then
+            notify.warn(
+              "the text has a control character that could run it: add --exec to send it anyway"
+            )
+            return
+          end
+        end
+      end
       if #lines > 1 and ctx.flags.exec ~= true then
         -- Typing a line break into a shell presses Enter: every line but the last would run.
         notify.warn(
