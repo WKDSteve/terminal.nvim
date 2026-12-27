@@ -1,8 +1,8 @@
 # Bindings
 
 Everything the plugin binds: keymaps, the `:Terminal` command, and the autocommands. Nothing
-else is defined (no other commands, no `<Plug>` mappings). Buffer-local maps exist in the terminals of
-this plugin only.
+else is defined (no other commands, no `<Plug>` mappings). Buffer-local maps exist only in the
+terminals and in the windows of this plugin (overview, cheatsheet, repository status).
 
 ## Keymaps
 
@@ -44,6 +44,37 @@ action has no key.
 
 The overview has its own keys, in its window only: `1` to `9`, `<CR>`, `+`, `x`, `q`, `<Esc>`, and the
 keys of `toggle`, `new`, `next`, `prev` and `overview`.
+
+### In the cheatsheet window
+
+Normal mode, this window only (`:Terminal cheat`, see [cheatsheet.md](cheatsheet.md#keys-in-the-window)).
+
+| Key | Does |
+|---|---|
+| `]]` `<Tab>` / `[[` `<S-Tab>` | Next / previous section. |
+| `/`, then `n` `N` | Search all sections; next / previous match. |
+| `g?` | The `common` sheet; again: back to the shell's. |
+| `s` | Pick another sheet. |
+| `<CR>` | Type the command on this line into the terminal (no Enter) and close. |
+| `q` `<Esc>` | Close. |
+
+### In the repository status window
+
+Normal mode, this window only (`:Terminal repos`, see [repos.md](repos.md)).
+
+| Key | Does |
+|---|---|
+| `r` | Ask `git` and `gh` again now. |
+| `y` | Copy the approval command of the repository on this line. |
+| `<CR>` | Open the newest CI run of the line in the browser. |
+| `q` `<Esc>` | Close. |
+
+### In a tree view
+
+`setup()` offers the action "Terminal here" (`terminal.here`) to a tree that reads
+`lib.nvim.tree.registry`, in its menu and action list. It has no key by default;
+`tree = { key = "<leader>t" }` puts it on that key in the tree buffer, `tree = false` offers
+nothing.
 
 ## Commands
 
