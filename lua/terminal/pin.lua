@@ -75,6 +75,12 @@ local function check(host, target, opts)
   if handle.cmd ~= nil and handle.cmd ~= "" then
     spec.cmd = handle.cmd
     spec.rerun = handle.rerun -- (the pane runs that command, not a shell)
+    -- A command that was started with an `env` of its own must not run again without it
+    -- (`DRY_RUN=1`): with it here, a multiplexer that cannot pass it on refuses below.
+    local env = handle.rerun and handle.rerun.env
+    if env and next(env) ~= nil then
+      spec.env = vim.tbl_extend("force", spec.env or {}, env)
+    end
   end
   -- What the multiplexer is known to refuse (an `env` it cannot pass on) is found out BEFORE the
   -- native terminal is touched: such a pin changes nothing.
