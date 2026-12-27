@@ -32,7 +32,14 @@ local function clear_screen()
   end
   local kind =
     require("lib.nvim.cross.shell_quote").shell_kind(require("terminal.config").shell_executable())
-  vim.fn.chansend(job, { (kind == "cmd" or kind == "powershell") and "cls" or "clear", "" })
+  local word = (kind == "cmd" or kind == "powershell") and "cls" or "clear"
+  -- Enter is CR on Windows: cmd.exe drops an LF, the word would stay at the prompt and the next
+  -- command would be typed behind it.
+  if require("lib.nvim.cross.platform.is_windows")() then
+    vim.fn.chansend(job, word .. "\r")
+  else
+    vim.fn.chansend(job, { word, "" })
+  end
 end
 
 ---@internal

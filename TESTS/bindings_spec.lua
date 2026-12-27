@@ -121,6 +121,13 @@ describe("terminal bindings", function()
         return 1
       end
       vim.b.terminal_job_id = 1
+      local windows = require("lib.nvim.cross.platform.is_windows")()
+      local function entered(word)
+        if windows then
+          return word .. "\r"
+        end
+        return { word, "" }
+      end
       local ok, err = pcall(function()
         for shell, want in pairs({
           ["bash"] = "clear",
@@ -133,12 +140,12 @@ describe("terminal bindings", function()
           terminal.setup({ shell = shell, keymaps = { clear = "<A-l>" } })
           typed = nil
           map("t", "<A-l>").callback()
-          assert.same({ want, "" }, typed, shell)
+          assert.same(entered(want), typed, shell)
         end
         -- an argv shell: its first word decides
         terminal.setup({ shell = { "pwsh", "-NoLogo" }, keymaps = { clear = "<A-l>" } })
         map("t", "<A-l>").callback()
-        assert.same({ "cls", "" }, typed)
+        assert.same(entered("cls"), typed)
       end)
       -- Restore the original.
       ---@diagnostic disable-next-line: duplicate-set-field
