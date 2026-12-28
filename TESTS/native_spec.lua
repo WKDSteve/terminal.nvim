@@ -594,10 +594,11 @@ describe("terminal.backends.native", function()
         assert.equals(0, registry:count())
       end)
 
-      -- The command-line window refuses window changes and buffer deletion like a text lock does.
+      -- The command-line window refuses window changes and buffer deletion like a text lock does. Since Neovim 0.13 it
+      -- is a window like any other and refuses nothing (|news-0.13|): there hide and close do what they do elsewhere.
       -- Entering it takes a normal-mode `q:`, which this editor's runner cannot do (it ends the
       -- run), so a child Neovim does it and writes what hide / close answered inside it.
-      it("hide and close answer false inside the command-line window", function()
+      it("hide and close answer inside the command-line window", function()
         local this_file =
           vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p"):gsub("\\", "/")
         local root = this_file:match("^(.*)/TESTS/[^/]*$")
@@ -649,6 +650,13 @@ describe("terminal.backends.native", function()
           )
         )
         local result = vim.json.decode(text)
+        if vim.fn.has("nvim-0.13") == 1 then
+          assert.is_true(result.hide[1] and result.hide[2] == true, vim.inspect(result.hide))
+          assert.is_true(result.close[1] and result.close[2] == true, vim.inspect(result.close))
+          assert.is_false(result.running, "the command was ended")
+          assert.is_false(result.registered)
+          return
+        end
         assert.is_true(result.hide[1] and result.hide[2] == false, vim.inspect(result.hide))
         mentions(result.hide[3], "E11")
         assert.is_true(result.close[1] and result.close[2] == false, vim.inspect(result.close))

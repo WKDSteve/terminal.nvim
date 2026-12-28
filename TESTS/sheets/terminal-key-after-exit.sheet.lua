@@ -216,11 +216,25 @@ return {
     { wait = [[_G.ended == 1 and #_G.held == 1 and _G.on("main")]], timeout = 8000 },
     { input = "<Esc>" },
     { wait = [[_G.mode() == "nt"]] },
+    {
+      lua = [[if vim.fn.has("nvim-0.13") == 1 then
+        vim.keymap.set("n", "q:", function() _G.release() vim.wait(200) return "" end, { expr = true })
+      end]],
+      note = "the command-line window refuses the cleanup; in Neovim 0.13 it no longer does, there a text lock stands in",
+    },
     { input = "q:" },
-    { wait = [[vim.fn.getcmdwintype() == ":"]] },
+    {
+      wait = [[vim.fn.getcmdwintype() == ":" or (vim.fn.has("nvim-0.13") == 1 and #_G.held == 0)]],
+    },
     { lua = [[_G.release() vim.wait(200)]] },
     { expect = [[_G.term_any("8").exited == true]], note = "it is still there" },
-    { input = ":q<CR>" },
+    {
+      lua = [[if vim.fn.has("nvim-0.13") == 1 then
+        vim.keymap.del("n", "q:")
+      else
+        vim.api.nvim_input(":q<CR>")
+      end]],
+    },
     { wait = [[vim.fn.getcmdwintype() == "" and _G.on("main")]] },
     { lua = [[require("terminal").switch(_G.term_any("8").number)]] },
     { wait = [[vim.api.nvim_get_current_buf() == _G.term_any("8").bufnr and _G.mode() == "nt"]] },

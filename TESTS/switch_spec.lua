@@ -340,6 +340,17 @@ describe("several terminals in one window", function()
         assert.is_not_nil(main)
         return
       end
+      if vim.fn.has("nvim-0.13") == 1 then
+        -- a window like any other there (|news-0.13|): nothing is refused
+        if vim.fn.getcmdwintype() ~= "" then
+          vim.cmd("quit")
+        end
+        assert.same({ true, true }, { result.hidden[1], result.hidden[2] })
+        assert.is_true(result.new[1])
+        assert.is_table(result.new[2])
+        assert.same({ true, true }, { result.visible[1], result.visible[2] })
+        return
+      end
       assert.same({ true, false }, { result.hidden[1], result.hidden[2] })
       assert.truthy(tostring(result.hidden[3]):find("E11", 1, true), vim.inspect(result.hidden))
       assert.is_true(result.new[1])
