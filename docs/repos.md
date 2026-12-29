@@ -94,7 +94,9 @@ together with a short `refresh_ms` asks GitHub often and can run into its rate l
 `repos.border` is the border of the float (default `"rounded"`): the same values as `float.border`
 ([configuration.md](configuration.md)), a style name or a list of border pieces. `"none"` also drops
 the title. It holds for the next time the float opens. To follow Neovim's own setting, pass a style
-name from there: `border = vim.o.winborder` (empty, its default, means no border).
+name from there: `border = vim.o.winborder` (empty, its default, means no border). That works for a
+style name only: a `winborder` that spells out its own characters (`"+,-,+,|,..."`) is reported and
+the default stays; pass those as a list.
 
 ## Not covered
 
