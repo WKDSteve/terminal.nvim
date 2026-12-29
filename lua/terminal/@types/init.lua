@@ -68,6 +68,7 @@
 
 ---@class Terminal.ReposConfig
 ---@field keymaps Terminal.RepoKeymapsConfig|false
+---@field border? string|string[] Any value `nvim_open_win` accepts for `border`; unset: rounded, until 'winborder' is set.
 ---@field refresh_ms integer
 ---@field local_interval_ms integer
 ---@field ci_interval_ms integer
@@ -77,6 +78,7 @@
 ---@field shell string Force a sheet by shell name; `""` detects it.
 ---@field dir string Folder of `<shell>.md` files, searched before the built-in sheets.
 ---@field shells table<string, string> Sheet file by shell name.
+---@field border? string|string[] Any value `nvim_open_win` accepts for `border`; unset: rounded, until 'winborder' is set.
 
 ---@class Terminal.StatusConfig
 ---@field enable boolean
@@ -247,6 +249,7 @@
 
 ---@class Terminal.ReposOptions
 ---@field keymaps? Terminal.RepoKeymapsOptions|false Keys of the `:Terminal repos` float
+---@field border? string|string[] Any value `nvim_open_win` accepts for `border`.
 ---@field refresh_ms? integer How often the open float redraws itself (from 50)
 ---@field local_interval_ms? integer Smallest time between two `git status` runs of a repository
 ---@field ci_interval_ms? integer Smallest time between two `gh` queries of a repository
@@ -256,6 +259,7 @@
 ---@field shell? string Force a sheet by shell name; `""` detects it.
 ---@field dir? string Folder of `<shell>.md` files, searched before the built-in sheets.
 ---@field shells? table<string, string> Sheet file by shell name.
+---@field border? string|string[] Any value `nvim_open_win` accepts for `border`.
 
 ---@class Terminal.StatusOptions
 ---@field enable? boolean

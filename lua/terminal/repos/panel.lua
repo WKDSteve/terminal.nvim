@@ -165,7 +165,8 @@ function M.open(opts)
     row = math.floor(vim.o.lines / 2) - 1,
     col = math.floor((vim.o.columns - width) / 2),
     style = "minimal",
-    border = require("lib.nvim.window.border")("rounded"),
+    border = require("terminal.config").get("repos.border")
+      or require("lib.nvim.window.border")("rounded"),
     title = " Repositories ",
   })
   state.buf, state.win = buf, win

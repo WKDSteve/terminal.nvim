@@ -260,6 +260,38 @@ describe("terminal.config", function()
       end
     end)
 
+    it("checks repos.border like float.border; it has no default", function()
+      assert.is_nil(config.get("repos.border"))
+      for _, bad in ipairs({ "foo", 1, false, {}, { "a", "b", "c" }, { "ab" }, { "", "x" } }) do
+        assert.equals(1, #config.setup({ repos = { border = bad } }), vim.inspect(bad))
+        assert.is_nil(config.get("repos.border"))
+      end
+      for _, good in ipairs({ "none", "", "double", { "a", "b" }, { { "x", "Special" } } }) do
+        assert.same({}, config.setup({ repos = { border = good } }), vim.inspect(good))
+        assert.same(good, config.get("repos.border"))
+      end
+      assert.matches(
+        "unknown config key 'repos.bordr'",
+        config.setup({ repos = { bordr = "x" } })[1]
+      )
+    end)
+
+    it("checks cheatsheet.border like float.border; it has no default", function()
+      assert.is_nil(config.get("cheatsheet.border"))
+      for _, bad in ipairs({ "foo", 1, false, {}, { "a", "b", "c" }, { "ab" }, { "", "x" } }) do
+        assert.equals(1, #config.setup({ cheatsheet = { border = bad } }), vim.inspect(bad))
+        assert.is_nil(config.get("cheatsheet.border"))
+      end
+      for _, good in ipairs({ "none", "", "double", { "a", "b" }, { { "x", "Special" } } }) do
+        assert.same({}, config.setup({ cheatsheet = { border = good } }), vim.inspect(good))
+        assert.same(good, config.get("cheatsheet.border"))
+      end
+      assert.matches(
+        "unknown config key 'cheatsheet.bordr'",
+        config.setup({ cheatsheet = { bordr = "x" } })[1]
+      )
+    end)
+
     it("checks each piece of a custom border, not only how many there are", function()
       for _, bad in ipairs({
         { 1 },

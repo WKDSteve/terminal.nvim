@@ -71,10 +71,18 @@ local ENUMS = {
 local WIDE_TYPES = {
   shell = { "string", "table" },
   ["float.border"] = { "string", "table" },
+  ["repos.border"] = { "string", "table" },
+  ["cheatsheet.border"] = { "string", "table" },
   ["status.export"] = { "string", "table", "boolean" },
   ["navigate.handoff"] = { "string", "table", "boolean" },
   tree = { "boolean", "table" },
 }
+
+---@internal
+--- Options without a default: unset means something of its own there (the border: 'winborder'
+--- decides), so DEFAULTS cannot name them as known keys. Each needs its entry in `WIDE_TYPES`.
+---@type table<string, true>
+local OPTIONAL = { ["repos.border"] = true, ["cheatsheet.border"] = true }
 
 ---@internal
 --- Tables whose own keys are the user's (not part of the schema): not descended into.
@@ -308,6 +316,8 @@ DOMAINS["float.border"] = {
     .. ") or a list of 1, 2, 4 or 8 pieces, each a one-cell character or { char, hl_group }"
     .. " (a corner set wherever both of its edges are)",
 }
+DOMAINS["repos.border"] = DOMAINS["float.border"]
+DOMAINS["cheatsheet.border"] = DOMAINS["float.border"]
 for key in pairs(DEFAULTS.tabs.symbols) do
   DOMAINS["tabs.symbols." .. key] = {
     ok = function(v)
@@ -401,7 +411,7 @@ function M.validate(schema, opts, prefix)
   for k, v in pairs(opts) do
     local path = prefix == "" and tostring(k) or (prefix .. "." .. tostring(k))
     local default_v = schema[k]
-    if default_v == nil then
+    if default_v == nil and not OPTIONAL[path] then
       problems[#problems + 1] = ("unknown config key '%s' -- ignored"):format(path)
     elseif ENUMS[path] then
       if contains(ENUMS[path], v) then

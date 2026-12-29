@@ -173,6 +173,9 @@ local DEFAULTS = {
   -- one, a list binds several keys, false drops it, preset = false binds none. They hold for the
   -- next time the float opens.
   repos = {
+    -- Its border: any border `nvim_open_win` takes, like `float.border`. Unset, it is rounded until
+    -- 'winborder' is set, then that one.
+    border = nil,
     -- How often the open float redraws itself, milliseconds (from 50 up); read when it opens.
     refresh_ms = 15000,
     -- Smallest time between two `git status` runs of one repository, milliseconds.
@@ -214,11 +217,12 @@ local DEFAULTS = {
   -- `:Terminal cheat`: a cheatsheet for the shell the terminal runs (docs/cheatsheets/<shell>.md,
   -- one section at a time). `shell` forces a sheet ("powershell", "bash", ...; "" = detect it),
   -- `dir` is a folder of `<shell>.md` files searched before the built-in ones, `shells` maps a
-  -- shell name to a sheet file.
+  -- shell name to a sheet file. `border` is the border of its window, as in `repos.border`.
   cheatsheet = {
     shell = "",
     dir = "",
     shells = {},
+    border = nil,
   },
 
   -- "Terminal here" on a node of a tree view (the own tree of filetree.nvim reads it from

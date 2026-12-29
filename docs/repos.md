@@ -89,6 +89,13 @@ require("terminal").setup({
 value outside its range is reported by `setup()` and the default stays. A short `ci_interval_ms`
 together with a short `refresh_ms` asks GitHub often and can run into its rate limit.
 
+## Border
+
+`repos.border` is the border of the float: the same values as `float.border`
+([configuration.md](configuration.md)), a style name or a list of border pieces. `"none"` also drops
+the title. It holds for the next time the float opens. Unset, the border is rounded until
+`'winborder'` is set, then it is that one.
+
 ## Not covered
 
 A desktop/web view of the same data is a separate task (tasks-desktop). Review the commit before
