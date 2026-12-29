@@ -859,9 +859,10 @@ local function new_impl(opts, root, cwd)
   ---@type integer|nil
   local number = state.registry:free_number(root)
   local name = opts.name or state.registry:name_for(root, number)
-  if opts.name and name:find("^[1-9]%d*$") then
+  local spelled = opts.name and registry_mod.spelled(name)
+  if spelled then
     -- "3" is the terminal with number 3 everywhere else, so it gets that number or is refused
-    number = tonumber(name) --[[@as integer]]
+    number = spelled
     local holder = state.registry:find_number(root, number)
     if number == 1 or (holder and holder.name ~= name) then
       local err = ("number %s is taken by terminal '%s'"):format(
@@ -1008,6 +1009,7 @@ function M.rename(target, name)
     return true, nil
   end
   local default = config.get("default_name")
+  local queue = require("terminal.core.send_queue")
   if handle.backend ~= "native" then
     return refuse(
       ("terminal '%s' is a %s pane, its name is fixed"):format(handle.name, handle.backend)
@@ -1016,11 +1018,11 @@ function M.rename(target, name)
     return refuse(("'%s' is the name of terminal 1 and stays with it"):format(default))
   elseif state.registry:find(handle.root, name) then
     return refuse(("there is a terminal '%s' in this project already"):format(name))
-  elseif name:find("^[1-9]%d*$") and tonumber(name) ~= handle.number then
+  elseif (registry_mod.spelled(name) or handle.number) ~= handle.number then
     return refuse(
       ("'%s' is the terminal with that number, this one is number %d"):format(name, handle.number)
     )
-  elseif state.queued[require("terminal.core.registry").make_id(handle.root, name)] then
+  elseif not queue.idle() and state.queued[registry_mod.make_id(handle.root, name)] then
     return refuse(("text is still waiting for a terminal '%s'"):format(name))
   end
   local queued = state.queued[handle.id]

@@ -249,6 +249,22 @@ local function held(keymaps, action)
   for n = 1, 9 do
     hold(digit_keys(keymaps["goto"], n), "goto")
   end
+  -- Among the plain keys of one mode: one the user set wins over a default, else the first in the list has it.
+  local function is_set(name)
+    return not vim.deep_equal(keymaps[name], DEFAULTS[name])
+  end
+  local before = true
+  for _, name in ipairs(NAMED) do
+    if name == action then
+      before = false
+    elseif
+      vim.startswith(name, "tab_")
+      and (name == "tab_help_insert") == (action == "tab_help_insert")
+      and (is_set(name) and not is_set(action) or is_set(name) == is_set(action) and before)
+    then
+      hold(keymaps[name], name)
+    end
+  end
   return out
 end
 

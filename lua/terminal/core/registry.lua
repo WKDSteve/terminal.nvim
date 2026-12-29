@@ -27,6 +27,15 @@ function M.make_id(root, name)
   return root .. "::" .. name
 end
 
+--- The number a name spells ("3"), nil for any other name. Four digits at most, as in `:Terminal open 3`: a
+--- date is a name, and the clicks in the bar take 10001 and up for themselves.
+---@param name string
+---@return integer|nil
+function M.spelled(name)
+  local digits = name:match("^[1-9]%d?%d?%d?$")
+  return digits and tonumber(digits) --[[@as integer|nil]]
+end
+
 ---@param default_name? string The terminal that is number 1 in its project (default "main")
 ---@return Terminal.Registry
 function M.new(default_name)
@@ -55,7 +64,7 @@ function Registry:number_for(root, name, wanted)
       taken[h.number] = true
     end
   end
-  for _, n in ipairs({ wanted or 0, name:find("^[1-9]%d*$") and tonumber(name) or 0 }) do
+  for _, n in ipairs({ wanted or 0, M.spelled(name) or 0 }) do
     if n >= 2 and n % 1 == 0 and not taken[n] then
       return n
     end
