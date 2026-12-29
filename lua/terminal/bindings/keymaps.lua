@@ -227,6 +227,48 @@ local function digit_keys(pattern, n)
 end
 
 ---@internal
+--- The keys `action` has to leave alone: canonical key -> the action that has it. The plain keys (`tab_*`)
+--- come last, so a key the user gave to another action between terminals stays with that one.
+---@param keymaps table
+---@param action string
+---@return table<string, string>
+local function held(keymaps, action)
+  local out = global_keys(keymaps)
+  if not vim.startswith(action, "tab_") then
+    return out
+  end
+  local function hold(value, by)
+    for _, lhs in ipairs(as_list(value)) do
+      local key = canonical(lhs)
+      out[key] = out[key] or by
+    end
+  end
+  for _, name in ipairs({ "new", "next", "prev", "overview" }) do
+    hold(keymaps[name], name)
+  end
+  for n = 1, 9 do
+    hold(digit_keys(keymaps["goto"], n), "goto")
+  end
+  return out
+end
+
+---@internal
+--- `value` without the keys that carry a map of somebody else in the buffer `bufnr`.
+---@param value string[]|false
+---@param bufnr integer
+---@param mode string
+---@return string[]|false
+local function free_in_buffer(value, bufnr, mode)
+  local foreign = {}
+  for _, map in ipairs(vim.api.nvim_buf_get_keymap(bufnr, mode)) do
+    if not is_own(map) then
+      foreign[canonical(map.lhs)] = "user"
+    end
+  end
+  return free_of(value, foreign)
+end
+
+---@internal
 --- The keys of `new` in Normal mode outside of the terminals: not one a global action has, and not one
 --- somebody else has mapped there already.
 ---@param keymaps table
@@ -266,8 +308,9 @@ end
 --- the global one, which reports it.
 ---@param user table|false|nil
 ---@param in_terminals boolean
+---@param bufnr? integer The terminal they are for: a plain key somebody else mapped there stays theirs
 ---@return table|false
-local function part_of(user, in_terminals)
+local function part_of(user, in_terminals, bufnr)
   if user == false then
     return false
   end
@@ -282,7 +325,10 @@ local function part_of(user, in_terminals)
     local pattern = out["goto"]
     out["goto"] = nil
     for _, name in ipairs(NAMED) do
-      out[name] = free_of(out[name], global)
+      out[name] = free_of(out[name], held(user or {}, name))
+      if bufnr and vim.startswith(name, "tab_") then
+        out[name] = free_in_buffer(out[name], bufnr, name == "tab_help_insert" and "t" or "n")
+      end
     end
     for n = 1, 9 do
       out["goto_" .. n] = free_of(digit_keys(pattern, n) or nil, global)
@@ -405,7 +451,7 @@ local function register_in_terminals(cfg_keymaps, bufnr)
   require("lib.nvim.bindings.keymap").register(
     "terminal",
     { order = order, actions = actions },
-    part_of(cfg_keymaps, true),
+    part_of(cfg_keymaps, true, bufnr),
     { surface = SURFACE, buffer = bufnr, bind = bufnr ~= nil }
   )
 end
@@ -418,7 +464,7 @@ function M.keys_of(action)
   if type(keymaps) ~= "table" or keymaps.preset == false then
     return {}
   elseif IN_TERMINALS[action] then
-    return free_of(keymaps[action], global_keys(keymaps)) or {}
+    return free_of(keymaps[action], held(keymaps, action)) or {}
   end
   return as_list(keymaps[action])
 end
@@ -450,8 +496,8 @@ function M.goto_keys()
   return first, last
 end
 
---- The keys that a global action has and an action between terminals was to get: the global one keeps
---- them.
+--- The keys that another action has and an action between terminals was to get: a global one keeps them, and
+--- of those between terminals the plain keys give way.
 ---@return { lhs: string, by: string, action: string }[]
 function M.taken()
   local keymaps = require("terminal.config").get("keymaps")
@@ -459,10 +505,10 @@ function M.taken()
   if type(keymaps) ~= "table" or keymaps.preset == false then
     return out
   end
-  local global = global_keys(keymaps)
   local function check(action, value)
+    local by_key = held(keymaps, action)
     for _, lhs in ipairs(as_list(value)) do
-      local by = global[canonical(lhs)]
+      local by = by_key[canonical(lhs)]
       if by then
         out[#out + 1] = { lhs = lhs, by = by, action = action }
       end

@@ -57,6 +57,10 @@ back.
 keep Ctrl-+ to enlarge the font. Where one does not arrive, bind another key, e.g.
 `tab_help_insert = "<A-c>"`.
 
+A plain key gives way to a key you gave to another action (`next = "+"`) and to a map of yours in the terminal's
+buffer (from a `TermOpen` autocommand, say). A **global** map on `+`, `-` or `?`, such as `-` for a file tree, is
+covered in the terminals; `tab_close = false` keeps it there too.
+
 A key that one of the actions in the first table has stays with that one: who set
 `cheatsheet = "<A-?>"` keeps the cheatsheet there. The overview (`:Terminal overview`) then says which
 action has no key.

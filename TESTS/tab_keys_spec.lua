@@ -138,6 +138,52 @@ describe("the plain keys of a terminal", function()
     assert.equals("tab_help", require("terminal.bindings.keymaps").taken()[1].action)
   end)
 
+  it("a key the user gave to another action between terminals stays with that one", function()
+    setup({
+      keymaps = {
+        next = "+",
+        overview = { "<A-?>", "<C-?>" },
+        ["goto"] = { "<A-%d>", "<C-%d>" },
+        tab_close = "<C-4>",
+      },
+    })
+    terminal.open()
+    assert.truthy(own("n", "+").desc:lower():find("next", 1, true))
+    assert.truthy(own("t", "<C-?>").desc:lower():find("overview", 1, true))
+    assert.truthy(
+      own("t", "<C-S-/>").desc:lower():find("cheatsheet", 1, true),
+      "the other spellings stay"
+    )
+    assert.truthy(own("n", "<C-4>").desc:find("terminal 4", 1, true))
+    local taken = {}
+    for _, t in ipairs(require("terminal.bindings.keymaps").taken()) do
+      taken[#taken + 1] = ("%s %s>%s"):format(t.lhs, t.action, t.by)
+    end
+    table.sort(taken)
+    assert.same(
+      { "+ tab_new>next", "<C-4> tab_close>goto", "<C-?> tab_help_insert>overview" },
+      taken
+    )
+  end)
+
+  it("a map the user has in the buffer stays, whether it was there first or came later", function()
+    local group = api.nvim_create_augroup("tab_keys_spec", {})
+    api.nvim_create_autocmd("TermOpen", {
+      group = group,
+      callback = function(ev)
+        vim.keymap.set("n", "?", "<Nop>", { buffer = ev.buf, desc = "my own" })
+      end,
+    })
+    terminal.open()
+    api.nvim_del_augroup_by_id(group)
+    vim.keymap.set("n", "-", "<Nop>", { buffer = 0, desc = "my own" })
+    setup()
+    for _, lhs in ipairs({ "?", "-" }) do
+      assert.equals("my own", vim.fn.maparg(lhs, "n", false, true).desc, lhs)
+    end
+    assert.truthy(own("n", "+").callback)
+  end)
+
   it("+ starts a terminal in this window", function()
     terminal.open()
     local win = api.nvim_get_current_win()
@@ -181,7 +227,7 @@ describe("the plain keys of a terminal", function()
     later(true)
     vim.wait(100)
     assert.equals("main,2", names())
-    assert.is_true(said("is gone"))
+    assert.equals(0, #notices, "it is gone, as was asked: " .. vim.inspect(notices))
   end)
 
   it("- closes one that has ended without a question", function()
@@ -260,6 +306,19 @@ describe("the plain keys of a terminal", function()
     terminal.new()
     assert.is_false((terminal.rename({ name = "2" }, "3")))
     assert.equals("main,2,3", names())
+  end)
+
+  it("a number as a name is the number of the terminal", function()
+    terminal.open()
+    assert.equals(4, terminal.new({ name = "4" }).number)
+    assert.equals("main,4", names())
+    assert.is_true((terminal.rename({ name = "4" }, "logs")))
+    assert.is_nil((terminal.new({ name = "4" })), "logs is number 4")
+    assert.is_nil((terminal.new({ name = "1" })), "that is main")
+    assert.is_false((terminal.rename({ name = "logs" }, "7")))
+    assert.equals("main,logs", names())
+    assert.is_true((terminal.rename({ name = "logs" }, "4")), "its own number")
+    assert.equals("main,4", names())
   end)
 
   it(":Terminal new takes a name, :Terminal rename gives another one", function()
