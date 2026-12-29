@@ -69,6 +69,23 @@ describe("the clear key", function()
     assert.same({}, all)
   end)
 
+  it("does nothing in a terminal whose process has ended", function()
+    vim.cmd("new")
+    local ended = vim.fn.jobstart(jobs.exit_with(0), { term = true })
+    assert.is_true(jobs.wait(function()
+      return vim.fn.jobwait({ ended }, 0)[1] ~= -1
+    end))
+    assert.equals(ended, vim.bo.channel)
+    -- the real one: it raises on the closed channel
+    vim.fn.chansend = saved.chansend
+    assert.is_false((pcall(vim.fn.chansend, ended, "x")))
+    for _, windows in ipairs({ true, false }) do
+      local ok, err = pcall(press, windows, windows and "cmd.exe" or "bash")
+      assert.is_true(ok, err)
+    end
+    vim.cmd("bwipeout!")
+  end)
+
   it("kills the line first in a shell with Unix line editing", function()
     assert.same({ "\5\21clear\r" }, (press(true, "bash")))
     assert.same({ { "\5\21clear", "" } }, (press(false, "bash")))
