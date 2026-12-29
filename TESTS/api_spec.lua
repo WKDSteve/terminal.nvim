@@ -912,8 +912,9 @@ describe("terminal (facade)", function()
         { { focus = "yes" }, "target.focus must be a boolean" },
         { { dir = "" }, "target.dir must be a non-empty string" },
         { { dir = 3 }, "target.dir must be a non-empty string" },
-        { { count = "3" }, "count must be a number from 1 up" },
-        { { count = -2 }, "count must be a number from 1 up" },
+        { { count = "3" }, "count must be a number from 1 to 9999" },
+        { { count = -2 }, "count must be a number from 1 to 9999" },
+        { { count = 10001 }, "count must be a number from 1 to 9999" },
       }
       for _, case in ipairs(bad) do
         local handle, err = terminal.open(case[1])

@@ -120,6 +120,18 @@ describe("terminal.core.registry: numbers", function()
     assert.equals("1 main, 2 b, 3 c, 5 a", numbers(r, "/p"))
   end)
 
+  it("a wanted number the bar has no click for is not given", function()
+    local r = registry.new()
+    for i, wanted in ipairs({ 10000, 10001, 10002, 12345 }) do
+      local h = { id = "/p::t" .. i, name = "t" .. i, root = "/p", number = wanted }
+      r:add(h)
+      assert.equals(i + 1, h.number, "asked for " .. wanted)
+    end
+    local last = { id = "/p::last", name = "last", root = "/p", number = 9999 }
+    r:add(last)
+    assert.equals(9999, last.number)
+  end)
+
   it('a terminal called "3" is number 3 when that is free; one called "1" never is 1', function()
     local r = registry.new()
     r:add(handle("/p", "3"))
@@ -224,6 +236,8 @@ describe("terminal.core.context", function()
     assert.same({}, { context.number_for_count(0) })
     assert.equals(3, context.number_for_count(3))
     assert.equals(3, context.number_for_count(3.9))
+    assert.equals(9999, context.number_for_count(9999))
+    assert.equals(9999, context.number_for_count(9999.5))
   end)
 
   it("the terminal with the cursor decides the project, not the cwd", function()
@@ -257,13 +271,13 @@ describe("terminal.core.context", function()
     assert.is_nil(real.terminal())
   end)
 
-  it("refuses a count that is no number from 0 up, with a reason", function()
-    for _, bad in ipairs({ "3", -1, 0 / 0, math.huge, {}, true }) do
+  it("refuses a count that is no number from 0 to 9999, with a reason", function()
+    for _, bad in ipairs({ "3", -1, 0 / 0, math.huge, 10000, 10001, 12345, {}, true }) do
       -- Deliberately wrong types: the case checks the guard.
       ---@diagnostic disable-next-line: param-type-mismatch
       local number, err = context.number_for_count(bad)
       assert.is_nil(number, vim.inspect(bad))
-      assert.truthy(err:find("count must be a number from 1 up", 1, true), vim.inspect(bad))
+      assert.truthy(err:find("count must be a number from 1 to 9999", 1, true), vim.inspect(bad))
     end
   end)
 

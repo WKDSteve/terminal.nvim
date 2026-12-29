@@ -329,8 +329,8 @@
 --- Who a call is about: the project root plus a name identify a terminal.
 ---@class Terminal.Target
 ---@field name? string Terminal name; wins over `count`
----@field count? number `3` -> the terminal with number 3, created when there is none (1 is always the default terminal; fractions are cut off); 0/nil -> the default name (`toggle`: the terminal in use, `send` and `run`: the `run.name` terminal)
----@field number? integer The number a terminal that is created asks for; when it is taken it gets the smallest free one (a session gives its terminals their numbers back with it)
+---@field count? number `3` -> the terminal with number 3, created when there is none (1 is always the default terminal; fractions are cut off; 9999 is the largest); 0/nil -> the default name (`toggle`: the terminal in use, `send` and `run`: the `run.name` terminal)
+---@field number? integer The number a terminal that is created asks for; when it is taken, or above 9999, it gets the smallest free one (a session gives its terminals their numbers back with it)
 ---@field layout? Terminal.Layout Overrides the configured layout for this call
 ---@field refuse_successor? boolean Set by `send`: what was started with `direct` and is gone is not replaced by a shell
 ---@field focus? boolean Take focus (default true)
