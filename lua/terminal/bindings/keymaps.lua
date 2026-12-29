@@ -27,8 +27,8 @@ local LEAVE = "<C-\\><C-n>"
 --- Bash or WSL on Windows want `clear`.
 ---@return nil
 local function clear_screen()
-  local job = vim.b.terminal_job_id
-  if not job then
+  local job = vim.bo.channel -- 0, not nil, without a channel
+  if job <= 0 then
     return
   end
   local kind =

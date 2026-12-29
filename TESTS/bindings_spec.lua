@@ -113,14 +113,17 @@ describe("terminal bindings", function()
 
     it("clear types cls for cmd.exe and PowerShell, clear for every other shell", function()
       local chansend = vim.fn.chansend
-      local typed
+      local typed, target
       -- Test double: capture what the clear key types into the job; restored below.
       ---@diagnostic disable-next-line: duplicate-set-field
-      vim.fn.chansend = function(_, data)
-        typed = data
+      vim.fn.chansend = function(chan, data)
+        typed, target = data, chan
         return 1
       end
-      vim.b.terminal_job_id = 1
+      vim.cmd("new")
+      local job = vim.fn.jobstart(jobs.sleeper(), { term = true })
+      -- the deprecated variable is not what the key reads
+      vim.b.terminal_job_id = nil
       local windows = require("lib.nvim.cross.platform.is_windows")()
       local function entered(word)
         if windows and word == "cls" then
@@ -155,11 +158,13 @@ describe("terminal bindings", function()
         terminal.setup({ shell = { "pwsh", "-NoLogo" }, keymaps = { clear = "<A-l>" } })
         press()
         assert.same(entered("cls"), typed)
+        assert.equals(job, target)
       end)
       -- Restore the original.
       ---@diagnostic disable-next-line: duplicate-set-field
       vim.fn.chansend = chansend
-      vim.b.terminal_job_id = nil
+      vim.fn.jobstop(job)
+      vim.cmd("bwipeout!")
       assert.is_true(ok, tostring(err))
     end)
 
