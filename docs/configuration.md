@@ -145,6 +145,7 @@ require("terminal").setup({
     shell = "",             -- force a sheet ("bash", "powershell", ...); "" detects it
     dir = "",               -- folder of <shell>.md files, searched before the built-in sheets
     shells = {},            -- { fish = "~/notes/fish.md" }: a file for one shell
+    border = "rounded",     -- of its window; the values of float.border
   },
 
   -- Keymaps are named actions. A string moves one, a list binds several keys, false drops

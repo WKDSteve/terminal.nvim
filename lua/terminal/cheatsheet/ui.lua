@@ -88,7 +88,7 @@ function M.open(sheet, ctx)
     row = geo.row,
     col = geo.col,
     style = "minimal",
-    border = "rounded",
+    border = require("terminal.config").get("cheatsheet.border"),
     title = " cheatsheet ",
     title_pos = "center",
     zindex = ctx.zindex or 60,

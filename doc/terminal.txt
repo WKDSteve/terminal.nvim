@@ -219,6 +219,9 @@ The times of that float are options in milliseconds: `repos.refresh_ms` (redraw,
 (one process, 15000). `repos.border` is its border ("rounded"), a style name or
 a list of border pieces, see |nvim_open_win()|. See docs/repos.md.
 
+`cheatsheet.border` is the border of the `:Terminal cheat` window ("rounded"),
+with the same values.
+
 ==============================================================================
 5. CONFIGURATION                                              *terminal-config*
 

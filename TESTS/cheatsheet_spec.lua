@@ -443,6 +443,29 @@ describe("terminal.cheatsheet.ui (the window)", function()
     assert.is_false(vim.bo[win.buf].modifiable)
   end)
 
+  it("has the rounded border, or the one of cheatsheet.border", function()
+    local sheet = assert(sheets.load("bash"))
+    local config = require("terminal.config")
+    ---@param opts table
+    ---@return any border as nvim_win_get_config reports it
+    local function border_with(opts)
+      config.setup(opts)
+      win = ui.open(sheet, context())
+      local border = vim.api.nvim_win_get_config(win.win).border
+      win.close()
+      return border
+    end
+    local ok, err = pcall(function()
+      assert.equals("╭", border_with({})[1])
+      assert.equals("╔", border_with({ cheatsheet = { border = "double" } })[1])
+      assert.equals("x", border_with({ cheatsheet = { border = { "x" } } })[1])
+      local none = border_with({ cheatsheet = { border = "none" } })
+      assert.is_true(none == nil or none == "none", vim.inspect(none))
+    end)
+    config.setup({})
+    assert.is_true(ok, tostring(err))
+  end)
+
   it("]] and [[ turn the pages around the ends", function()
     local sheet = assert(sheets.load("bash"))
     win = ui.open(sheet, context())

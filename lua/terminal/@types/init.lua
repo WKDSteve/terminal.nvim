@@ -78,6 +78,7 @@
 ---@field shell string Force a sheet by shell name; `""` detects it.
 ---@field dir string Folder of `<shell>.md` files, searched before the built-in sheets.
 ---@field shells table<string, string> Sheet file by shell name.
+---@field border string|string[] Any value `nvim_open_win` accepts for `border`.
 
 ---@class Terminal.StatusConfig
 ---@field enable boolean
@@ -258,6 +259,7 @@
 ---@field shell? string Force a sheet by shell name; `""` detects it.
 ---@field dir? string Folder of `<shell>.md` files, searched before the built-in sheets.
 ---@field shells? table<string, string> Sheet file by shell name.
+---@field border? string|string[] Any value `nvim_open_win` accepts for `border`.
 
 ---@class Terminal.StatusOptions
 ---@field enable? boolean

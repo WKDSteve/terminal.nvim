@@ -216,11 +216,12 @@ local DEFAULTS = {
   -- `:Terminal cheat`: a cheatsheet for the shell the terminal runs (docs/cheatsheets/<shell>.md,
   -- one section at a time). `shell` forces a sheet ("powershell", "bash", ...; "" = detect it),
   -- `dir` is a folder of `<shell>.md` files searched before the built-in ones, `shells` maps a
-  -- shell name to a sheet file.
+  -- shell name to a sheet file. `border` is the border of its window, as in `float.border`.
   cheatsheet = {
     shell = "",
     dir = "",
     shells = {},
+    border = "rounded",
   },
 
   -- "Terminal here" on a node of a tree view (the own tree of filetree.nvim reads it from

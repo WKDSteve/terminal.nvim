@@ -24,6 +24,10 @@ From Lua: `require("terminal").cheatsheet({ shell = "bash" })`. A key is off by 
 
 `<CR>` types the first code span of the row's first cell. Rows whose span is a key (`<C-r>`) or a Neovim command (`:Terminal list`) have nothing to type; prose is never typed, and neither is a span with a control character in it (a sheet can come from a folder someone else filled, and `^O` would run the line in readline). The command goes to the terminal the sheet was opened from, else to the `run` terminal.
 
+## Border
+
+`cheatsheet.border` is the border of the window (default `"rounded"`): the same values as `float.border` ([configuration.md](configuration.md)), a style name or a list of border pieces. `"none"` also drops the title, and with it the shell and the position. It holds for the next time the window opens. To follow Neovim's own setting, pass a style name from there: `border = vim.o.winborder` (empty, its default, means no border). That works for a style name only: a `winborder` that spells out its own characters (`"+,-,+,|,..."`) is reported and the default stays; pass those as a list.
+
 ## Which sheet
 
 1. `cheatsheet.shell`, or the argument of `:Terminal cheat`.

@@ -72,6 +72,7 @@ local WIDE_TYPES = {
   shell = { "string", "table" },
   ["float.border"] = { "string", "table" },
   ["repos.border"] = { "string", "table" },
+  ["cheatsheet.border"] = { "string", "table" },
   ["status.export"] = { "string", "table", "boolean" },
   ["navigate.handoff"] = { "string", "table", "boolean" },
   tree = { "boolean", "table" },
@@ -310,6 +311,7 @@ DOMAINS["float.border"] = {
     .. " (a corner set wherever both of its edges are)",
 }
 DOMAINS["repos.border"] = DOMAINS["float.border"]
+DOMAINS["cheatsheet.border"] = DOMAINS["float.border"]
 for key in pairs(DEFAULTS.tabs.symbols) do
   DOMAINS["tabs.symbols." .. key] = {
     ok = function(v)
