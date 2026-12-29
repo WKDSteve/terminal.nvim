@@ -730,7 +730,7 @@ describe("several terminals in one window", function()
       vim.cmd("new")
       vim.fn.jobstart(jobs.sleeper(), { term = true })
       assert.equals("", alt_keys(0, "t"), "a terminal of somebody else")
-      vim.fn.jobstop(vim.b.terminal_job_id)
+      vim.fn.jobstop(vim.bo.channel)
       vim.cmd("bwipeout!")
     end)
 
