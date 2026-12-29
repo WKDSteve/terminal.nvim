@@ -932,6 +932,33 @@ describe("terminal.repos times (repos.*_ms)", function()
     assert.same({ git = 1234, gh = 1234 }, seen)
   end)
 
+  it("the float has the rounded border, or the one of repos.border", function()
+    ---@param opts table
+    ---@return any border as nvim_win_get_config reports it, after the first redraw
+    local function border_with(opts)
+      config.setup(opts)
+      local buf = panel.open({
+        list = function()
+          return {}
+        end,
+        collect = { exec = fake({}), has_gh = false },
+        timer = false,
+      })
+      vim.wait(1000, function()
+        return vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1]:find("no repositories", 1, true)
+          ~= nil
+      end, 5)
+      local border = vim.api.nvim_win_get_config(vim.fn.bufwinid(buf)).border
+      panel.close()
+      return border
+    end
+    assert.equals("╭", border_with({})[1])
+    assert.equals("╔", border_with({ repos = { border = "double" } })[1])
+    assert.equals("x", border_with({ repos = { border = { "x" } } })[1])
+    local none = border_with({ repos = { border = "none" } })
+    assert.is_true(none == nil or none == "none", vim.inspect(none))
+  end)
+
   it("redraws the float every repos.refresh_ms", function()
     config.setup({ repos = { refresh_ms = 4321 } })
     local seen

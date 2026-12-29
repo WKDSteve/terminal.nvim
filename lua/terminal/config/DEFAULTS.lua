@@ -173,6 +173,8 @@ local DEFAULTS = {
   -- one, a list binds several keys, false drops it, preset = false binds none. They hold for the
   -- next time the float opens.
   repos = {
+    -- Its border: any border `nvim_open_win` takes, like `float.border`.
+    border = "rounded",
     -- How often the open float redraws itself, milliseconds (from 50 up); read when it opens.
     refresh_ms = 15000,
     -- Smallest time between two `git status` runs of one repository, milliseconds.

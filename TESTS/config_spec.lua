@@ -260,6 +260,18 @@ describe("terminal.config", function()
       end
     end)
 
+    it("checks repos.border like float.border", function()
+      assert.equals("rounded", config.get("repos.border"))
+      for _, bad in ipairs({ "foo", 1, false, {}, { "a", "b", "c" }, { "ab" }, { "", "x" } }) do
+        assert.equals(1, #config.setup({ repos = { border = bad } }), vim.inspect(bad))
+        assert.equals("rounded", config.get("repos.border"))
+      end
+      for _, good in ipairs({ "none", "", "double", { "a", "b" }, { { "x", "Special" } } }) do
+        assert.same({}, config.setup({ repos = { border = good } }), vim.inspect(good))
+        assert.same(good, config.get("repos.border"))
+      end
+    end)
+
     it("checks each piece of a custom border, not only how many there are", function()
       for _, bad in ipairs({
         { 1 },

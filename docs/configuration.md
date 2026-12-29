@@ -176,9 +176,10 @@ require("terminal").setup({
                                            -- (cheatsheet = "<A-?>") stays there, the overview says so
   },
 
-  -- The keys of the `:Terminal repos` float (see repos.md), named actions like `keymaps`: a string
+  -- The `:Terminal repos` float (see repos.md). Its keys are named actions like `keymaps`: a string
   -- moves one, a list binds several keys, false drops it, preset = false binds none.
   repos = {
+    border = "rounded",        -- its border, the same values as `float.border`; read when it opens
     refresh_ms = 15000,        -- how often the open float redraws itself (from 50); read when it opens
     local_interval_ms = 5000,  -- smallest time between two `git status` runs of one repository
     ci_interval_ms = 60000,    -- smallest time between two `gh` queries of one repository

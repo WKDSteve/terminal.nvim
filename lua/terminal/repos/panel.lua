@@ -165,7 +165,7 @@ function M.open(opts)
     row = math.floor(vim.o.lines / 2) - 1,
     col = math.floor((vim.o.columns - width) / 2),
     style = "minimal",
-    border = "rounded",
+    border = require("terminal.config").get("repos.border"),
     title = " Repositories ",
   })
   state.buf, state.win = buf, win

@@ -68,6 +68,7 @@
 
 ---@class Terminal.ReposConfig
 ---@field keymaps Terminal.RepoKeymapsConfig|false
+---@field border string|string[] Any value `nvim_open_win` accepts for `border`.
 ---@field refresh_ms integer
 ---@field local_interval_ms integer
 ---@field ci_interval_ms integer
@@ -247,6 +248,7 @@
 
 ---@class Terminal.ReposOptions
 ---@field keymaps? Terminal.RepoKeymapsOptions|false Keys of the `:Terminal repos` float
+---@field border? string|string[] Any value `nvim_open_win` accepts for `border`.
 ---@field refresh_ms? integer How often the open float redraws itself (from 50)
 ---@field local_interval_ms? integer Smallest time between two `git status` runs of a repository
 ---@field ci_interval_ms? integer Smallest time between two `gh` queries of a repository
