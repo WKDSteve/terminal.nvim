@@ -166,6 +166,24 @@ describe("the plain keys of a terminal", function()
     )
   end)
 
+  it("a plain key the user moved wins over the default of another one", function()
+    setup({ keymaps = { tab_new = "-" } })
+    terminal.open()
+    assert.truthy(own("n", "-").desc:lower():find("new terminal", 1, true))
+    assert.is_nil(own("n", "+").callback)
+    local taken = require("terminal.bindings.keymaps").taken()
+    assert.equals(1, #taken)
+    assert.same({ lhs = "-", by = "tab_new", action = "tab_close" }, taken[1])
+    -- both set by the user: the first one of the list has it, and the other one is named
+    setup({ keymaps = { tab_help = "<F6>", tab_new_named = "<F6>" } })
+    assert.truthy(own("n", "<F6>").desc:lower():find("cheatsheet", 1, true))
+    assert.equals("tab_new_named", require("terminal.bindings.keymaps").taken()[1].action)
+    -- another mode is another key
+    setup({ keymaps = { tab_help = "<F6>", tab_help_insert = "<F6>" } })
+    assert.truthy(own("t", "<F6>").callback)
+    assert.same({}, require("terminal.bindings.keymaps").taken())
+  end)
+
   it("a map the user has in the buffer stays, whether it was there first or came later", function()
     local group = api.nvim_create_augroup("tab_keys_spec", {})
     api.nvim_create_autocmd("TermOpen", {
@@ -308,6 +326,31 @@ describe("the plain keys of a terminal", function()
     assert.equals("main,2,3", names())
   end)
 
+  it("rename refuses a name text still waits for, and only as long as it waits", function()
+    terminal.open()
+    local h = terminal.new()
+    local state
+    for i = 1, 60 do
+      local name, value = debug.getupvalue(terminal.rename, i)
+      if name == "state" then
+        state = value
+      end
+    end
+    -- (left behind by a delivery that is over: entries are not cleared)
+    state.queued[require("terminal.core.registry").make_id(h.root, "logs")] = {}
+    local queue = require("terminal.core.send_queue")
+    local idle = queue.idle
+    -- Test double: something is on its way; restored below.
+    ---@diagnostic disable-next-line: duplicate-set-field
+    queue.idle = function()
+      return false
+    end
+    local while_waiting = terminal.rename(nil, "logs")
+    queue.idle = idle
+    assert.is_false(while_waiting)
+    assert.is_true((terminal.rename(nil, "logs")))
+  end)
+
   it("a number as a name is the number of the terminal", function()
     terminal.open()
     assert.equals(4, terminal.new({ name = "4" }).number)
@@ -319,6 +362,9 @@ describe("the plain keys of a terminal", function()
     assert.equals("main,logs", names())
     assert.is_true((terminal.rename({ name = "logs" }, "4")), "its own number")
     assert.equals("main,4", names())
+    -- a number has four digits at most, as in the commands: a date is a name
+    assert.equals(2, terminal.new({ name = "20261229" }).number)
+    assert.is_true((terminal.rename({ name = "20261229" }, "20261230")))
   end)
 
   it(":Terminal new takes a name, :Terminal rename gives another one", function()

@@ -175,7 +175,7 @@ local DIR_FLAG = {
 local function name_or_number(word)
   if
     word
-    and word:find("^[1-9]%d?%d?%d?$")
+    and require("terminal.core.registry").spelled(word)
     and not vim.list_contains(require("terminal").names(), word)
   then
     return nil, tonumber(word)
