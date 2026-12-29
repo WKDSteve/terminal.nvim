@@ -153,8 +153,9 @@ describe(":Terminal option float", function()
     end
     assert.is_true(#texts > 0, "the texts were actually collected")
     -- `keymaps.toggle` is "<A-h>" only until the user sets another; a text must not claim it
+    -- (a plain key such as `-` or `+` is punctuation in a text as well, so only `<...>` can be told)
     for action, lhs in pairs(require("terminal.config.DEFAULTS").keymaps) do
-      if type(lhs) == "string" then
+      if type(lhs) == "string" and lhs:find("^<.+>$") then
         for _, entry in ipairs(texts) do
           assert.is_nil(
             entry.text:find(lhs, 1, true),

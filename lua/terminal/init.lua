@@ -908,6 +908,111 @@ local function close_impl(at)
   return close_handle(handle)
 end
 
+--- Close the terminal the cursor is in. While its command or shell runs it asks first; one that has ended is
+--- closed at once.
+---@return boolean ok `false`: the cursor is in no terminal, or it could not be closed
+---@return string|nil err
+function M.close_here()
+  backend()
+  local here = terminal_here()
+  if not here then
+    local err = "the cursor is in no terminal of this plugin"
+    fail(err)
+    return false, err
+  end
+  local project = project_of(here.root)
+  if here.exited then
+    return project.close(here)
+  end
+  require("lib.nvim.ui.dialog").confirm({
+    question = ("Close the terminal '%s'? What runs in it is stopped."):format(here.name),
+    kind = "danger",
+    default = 2,
+    on_answer = function(yes)
+      if yes == true then
+        project.close(here)
+      end
+    end,
+  })
+  return true, nil
+end
+
+--- Ask for a name, then start a new terminal with it in the project of the terminal the cursor is in (elsewhere the
+--- current project). An empty answer starts one without a name, a cancelled one none.
+---@return nil
+function M.new_named()
+  backend()
+  local root = project_root()
+  local cwd = cwd_in(root)
+  require("lib.nvim.ui.dialog").input({ prompt = "Name of the new terminal" }, function(answer)
+    if answer == nil then
+      return
+    end
+    local name = vim.trim(answer)
+    new_impl({ name = name ~= "" and name or nil }, root, cwd)
+  end)
+end
+
+--- Give a terminal another name; its number stays. Native terminals only: the name of a pane is a mark on
+--- the pane, by which another Neovim finds it. The default terminal (number 1) keeps its name.
+---@param target? Terminal.Target Without a name or a count: the terminal the cursor is in
+---@param name string
+---@return boolean ok
+---@return string|nil err
+function M.rename(target, name)
+  backend()
+  local function refuse(err)
+    fail(err)
+    return false, err
+  end
+  if type(name) ~= "string" or vim.trim(name) == "" then
+    return refuse("rename: the new name must be a non-empty string")
+  end
+  name = vim.trim(name)
+  local bad = check_target(target)
+  if bad then
+    return refuse(bad)
+  end
+  local handle
+  if target == nil or (target.name == nil and target.count == nil and target.dir == nil) then
+    handle = terminal_here()
+    if not handle then
+      return refuse("rename: the cursor is in no terminal of this plugin")
+    end
+  else
+    local at, rerr = resolved(target)
+    if not at then
+      return refuse(rerr)
+    end
+    handle = state.registry:find(at.root, at.name)
+    if not handle then
+      return refuse(("no terminal '%s' in this project"):format(at.name))
+    end
+  end
+  if handle.name == name then
+    return true, nil
+  end
+  local default = config.get("default_name")
+  if handle.backend ~= "native" then
+    return refuse(
+      ("terminal '%s' is a %s pane, its name is fixed"):format(handle.name, handle.backend)
+    )
+  elseif handle.name == default or name == default then
+    return refuse(("'%s' is the name of terminal 1 and stays with it"):format(default))
+  elseif state.registry:find(handle.root, name) then
+    return refuse(("there is a terminal '%s' in this project already"):format(name))
+  end
+  local queued = state.queued[handle.id]
+  state.queued[handle.id] = nil
+  state.registry:rename(handle, name)
+  state.queued[handle.id] = queued
+  if handle.rerun then
+    handle.rerun.title = nil -- (the frame and the bar show the title before the name)
+  end
+  require("terminal.backends.native").retitle(handle)
+  return true, nil
+end
+
 ---@internal
 --- The terminals of ONE project, for what is shown to the user and acted on later: the overview and the
 --- winbar. There the cursor can be in a buffer that says nothing about the project, or the window can

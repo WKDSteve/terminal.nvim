@@ -44,8 +44,10 @@ docs/backends.md, docs/status.md and docs/navigation.md.
                                 its project, starts there and, without a
                                 name, is named after the folder (also on
                                 send and run).
-:Terminal new [--layout=] [--dir=]
+:Terminal new [name] [--layout=] [--dir=]
                                 Start one with the next free number.
+:Terminal rename {name}         Another name for the terminal you are in; its
+                                number stays.
 :Terminal next                  Go to the terminal with the next number, in
 :Terminal prev                  the same window; prev: the previous one.
 :Terminal overview              The project's terminals with their state: a
@@ -103,6 +105,8 @@ to 9.
   terminal.open({ count = 3, focus = false })
   terminal.new()           terminal.switch(3)
   terminal.next()          terminal.prev()
+  terminal.new_named()     terminal.close_here()
+  terminal.rename(nil, "logs")
   terminal.overview()      terminal.output({ name = "build" })
   terminal.open({ dir = "docs/api" })   the terminal of that folder
   terminal.hide(target)    terminal.close(target)
@@ -201,6 +205,15 @@ In the terminals of this plugin only, normal and terminal mode:
                                       setting is a pattern: "<A-%d>"
   <A-?>            overview           the project's terminals; a key an action
                                       above has stays with that one
+
+In the terminals of this plugin only, in the mode named:
+
+  +                tab_new            normal: a new terminal in this window
+  -                tab_close          normal: close this one; asks while
+                                      something runs in it
+  ?                tab_help           normal: the cheatsheet
+  <C-+>            tab_new_named      normal: a new one, asks for its name
+  <C-?>            tab_help_insert    terminal: the cheatsheet
 
 Move one with `keymaps = { toggle = "<A-x>" }`, drop one with `false`, bind
 nothing with `preset = false`.

@@ -7,7 +7,8 @@
 --- gives it a key.
 ---
 --- Two sets: the keys that work everywhere, and the ones between the terminals of a project (`new`,
---- `next`, `prev`, `goto`, `overview`), which `attach` sets in each terminal of the native backend only.
+--- `next`, `prev`, `goto`, `overview`, the `tab_*` ones), which `attach` sets in each terminal of the
+--- native backend only.
 --- `new` is in both: in Normal mode it works everywhere else too.
 ---@see terminal.config.DEFAULTS
 ---@see lib.nvim.bindings.keymap
@@ -99,7 +100,33 @@ end
 --- The actions between terminals: in the buffers of this plugin's terminals, nowhere else (only `new`
 --- has a global map for Normal mode as well, see `new_outside`).
 ---@type table<string, true>
-local IN_TERMINALS = { new = true, next = true, prev = true, ["goto"] = true, overview = true }
+local IN_TERMINALS = {
+  new = true,
+  next = true,
+  prev = true,
+  ["goto"] = true,
+  overview = true,
+  tab_new = true,
+  tab_close = true,
+  tab_help = true,
+  tab_new_named = true,
+  tab_help_insert = true,
+}
+
+---@internal
+--- The actions between terminals in the order they are listed, without `goto`, which is one per digit.
+---@type string[]
+local NAMED = {
+  "new",
+  "next",
+  "prev",
+  "overview",
+  "tab_new",
+  "tab_close",
+  "tab_help",
+  "tab_new_named",
+  "tab_help_insert",
+}
 
 ---@internal
 --- The name these are registered under beside the global ones.
@@ -254,7 +281,7 @@ local function part_of(user, in_terminals)
     local global = global_keys(user or {})
     local pattern = out["goto"]
     out["goto"] = nil
-    for _, name in ipairs({ "new", "next", "prev", "overview" }) do
+    for _, name in ipairs(NAMED) do
       out[name] = free_of(out[name], global)
     end
     for n = 1, 9 do
@@ -288,7 +315,7 @@ end
 local function register_in_terminals(cfg_keymaps, bufnr)
   local terminal = require("terminal")
   local both = { "n", "t" }
-  local order = { "new", "next", "prev", "overview" }
+  local order = vim.list_slice(NAMED)
   local actions = {
     new = {
       default = DEFAULTS.new,
@@ -321,6 +348,46 @@ local function register_in_terminals(cfg_keymaps, bufnr)
         terminal.overview()
       end,
       desc = "Overview of the project's terminals",
+    },
+    tab_new = {
+      default = DEFAULTS.tab_new,
+      mode = "n",
+      rhs = function()
+        terminal.new()
+      end,
+      desc = "New terminal in this window",
+    },
+    tab_close = {
+      default = DEFAULTS.tab_close,
+      mode = "n",
+      rhs = function()
+        terminal.close_here()
+      end,
+      desc = "Close this terminal (asks while it runs)",
+    },
+    tab_help = {
+      default = DEFAULTS.tab_help,
+      mode = "n",
+      rhs = function()
+        terminal.cheatsheet()
+      end,
+      desc = "Cheatsheet of the shell this terminal runs",
+    },
+    tab_new_named = {
+      default = DEFAULTS.tab_new_named,
+      mode = "n",
+      rhs = function()
+        terminal.new_named()
+      end,
+      desc = "New terminal in this window, asks for its name",
+    },
+    tab_help_insert = {
+      default = DEFAULTS.tab_help_insert,
+      mode = "t",
+      rhs = function()
+        terminal.cheatsheet()
+      end,
+      desc = "Cheatsheet of the shell this terminal runs",
     },
   }
   for n = 1, 9 do
@@ -401,7 +468,7 @@ function M.taken()
       end
     end
   end
-  for _, action in ipairs({ "new", "next", "prev", "overview" }) do
+  for _, action in ipairs(NAMED) do
     check(action, keymaps[action])
   end
   for n = 1, 9 do

@@ -167,6 +167,21 @@ local DEFAULTS = {
     -- The terminals of the project and these keys. A key an action above has already (say
     -- `cheatsheet = "<A-?>"`) stays with that one.
     overview = "<A-?>",
+    -- Plain keys in NORMAL mode of a terminal of this plugin (what is typed in terminal mode reaches the
+    -- shell). They cover the motions `+` and `-` (first word of the next / previous line) and the backward
+    -- search `?` in the scrollback; `false` gives one back.
+    tab_new = "+",
+    -- Asks first while the command or shell still runs; an ended terminal is closed at once.
+    tab_close = "-",
+    -- The cheatsheet of the shell this terminal runs (`:Terminal cheat`).
+    tab_help = "?",
+    -- Asks for a name first. The outer terminal has to pass the key on (kitty keyboard protocol); many use it
+    -- to enlarge the font. `:Terminal new <name>` does the same everywhere.
+    tab_new_named = "<C-+>",
+    -- The cheatsheet from TERMINAL mode. Three spellings of Ctrl-?: as a terminal may report it, and as
+    -- the key it sits on (US layout, German layout). Backspace is another key to Neovim, also where the terminal
+    -- sends DEL for it.
+    tab_help_insert = { "<C-?>", "<C-S-/>", "<C-S-ß>" },
   },
 
   -- The float of `:Terminal repos`. Its keys are named actions like `keymaps` below: a string moves

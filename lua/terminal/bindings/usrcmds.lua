@@ -5,7 +5,9 @@
 ---   :Terminal                          toggle the terminal in use (like the toggle key)
 ---   :Terminal toggle|open [name] [--layout=] [--dir=]
 ---                                      show / focus (create when missing); `3` is terminal number 3
----   :Terminal new [--layout=] [--dir=]   start one with the next free number
+---   :Terminal new [name] [--layout=] [--dir=]
+---                                      start one with the next free number
+---   :Terminal rename <name>            another name for the terminal the cursor is in
 ---   :Terminal next|prev                go to the terminal with the next / previous number
 ---   :Terminal overview                 the project's terminals and the keys between them
 ---   :Terminal hide|close [name]
@@ -548,10 +550,33 @@ function M.setup()
       },
       {
         path = { "new" },
+        args = {
+          {
+            name = "name",
+            type = "STRING",
+            optional = true,
+            greedy = true,
+            desc = "Its name (default: its number)",
+          },
+        },
         flags = { LAYOUT_FLAG[1], DIR_FLAG },
-        desc = "Start a new terminal with the next free number",
+        desc = "Start a new terminal with the next free number, with a name if one is given",
         run = function(ctx)
-          terminal.new({ layout = ctx.flags.layout, dir = ctx.flags.dir })
+          terminal.new({
+            name = ctx.args.name,
+            layout = ctx.flags.layout,
+            dir = ctx.flags.dir,
+          })
+        end,
+      },
+      {
+        path = { "rename" },
+        args = {
+          { name = "name", type = "STRING", greedy = true, desc = "The new name" },
+        },
+        desc = "Give the terminal you are in another name; its number stays",
+        run = function(ctx)
+          terminal.rename(nil, ctx.args.name)
         end,
       },
       {

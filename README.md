@@ -41,6 +41,7 @@ your shell so a file name with a space or a `$(...)` stays data.
 <A-h>         toggle the terminal       3<A-h>  toggle terminal 3 (1 is main)
 <A-+>         a new one, anywhere       <A-n> <A-p> <A-1>..<A-9>  switch (inside a terminal)
 <A-?>         the project's terminals and what they do
++  -  ?       in Normal mode of a terminal: new, close (asks), cheatsheet
 :Terminal run --direct make test       run a command as the job; the window stays after it ends
 :Terminal send selection --exec        type the selection into the terminal and press Enter
 ```
