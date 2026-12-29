@@ -625,6 +625,28 @@ describe("terminal.repos.panel", function()
     assert.is_false(panel.is_open())
   end)
 
+  it("draws our border until 'winborder' is set", function()
+    if vim.fn.exists("&winborder") == 0 then
+      print("n/a  'winborder' came with Neovim 0.11")
+      return
+    end
+    local winborder, seen = vim.o.winborder, {}
+    for _, option in ipairs({ "", "double" }) do
+      vim.o.winborder = option
+      panel.open({
+        timer = false,
+        list = function()
+          return {}
+        end,
+        collect = { exec = fake({}), has_gh = false },
+      })
+      seen[#seen + 1] = vim.api.nvim_win_get_config(0).border[1]
+      panel.close()
+    end
+    vim.o.winborder = winborder
+    assert.same({ "╭", "╔" }, seen)
+  end)
+
   it("closed with :q and opened again at once, it stays open and leaves no timer", function()
     local opts = {
       list = function()

@@ -125,6 +125,7 @@ function M.check()
     { "lib.nvim.debounce", "status debounce" },
     { "lib.nvim.fs.json", "terminal definitions saved with a session" },
     { "lib.nvim.fs.portable", "saved directories relative to the session root" },
+    { "lib.nvim.window.border", "the border of the floats" },
   }
   for _, r in ipairs(required) do
     if pcall(require, r[1]) then

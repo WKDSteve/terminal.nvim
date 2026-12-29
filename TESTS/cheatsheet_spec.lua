@@ -433,6 +433,22 @@ describe("terminal.cheatsheet.ui (the window)", function()
     vim.cmd("silent! only")
   end)
 
+  it("draws our border until 'winborder' is set", function()
+    if vim.fn.exists("&winborder") == 0 then
+      print("n/a  'winborder' came with Neovim 0.11")
+      return
+    end
+    local winborder, seen = vim.o.winborder, {}
+    for _, option in ipairs({ "", "double" }) do
+      vim.o.winborder = option
+      win = ui.open(assert(sheets.load("bash")), (context()))
+      seen[#seen + 1] = api.nvim_win_get_config(win.win).border[1]
+      win.close()
+    end
+    vim.o.winborder = winborder
+    assert.same({ "╭", "╔" }, seen)
+  end)
+
   it("shows the first section with the shell and the position in the title", function()
     local sheet = assert(sheets.load("bash"))
     local ctx = context()

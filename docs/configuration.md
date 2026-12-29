@@ -209,3 +209,8 @@ require("terminal").setup({
 ```
 
 `setup()` may run again; options are replaced and existing terminals stay.
+
+## Window borders
+
+The border of a floating terminal is `float.border` above. The cheatsheet and the repository panel have a rounded border
+until `'winborder'` (Neovim 0.11) is set; then they get that one.
