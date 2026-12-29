@@ -856,7 +856,6 @@ end
 ---@return Terminal.Handle|nil handle
 ---@return string|nil err
 local function new_impl(opts, root, cwd)
-  ---@type integer|nil
   local number = state.registry:free_number(root)
   local name = opts.name or state.registry:name_for(root, number)
   local spelled = opts.name and registry_mod.spelled(name)
