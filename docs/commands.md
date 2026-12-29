@@ -99,6 +99,7 @@ the terminal stay. It is refused, with the reason, for:
 
 - a name another terminal of the project has;
 - `main` (`default_name`), which is always terminal 1, in both directions;
+- a number other than its own: `3` is the terminal with number 3 (`:Terminal new 3` starts it with that number);
 - a pane of tmux or WezTerm: the name is a mark on the pane by which another Neovim finds it.
 
 The number is not for moving: it is the key that goes to the terminal (`<A-3>`), so it stays with it for as long as
