@@ -105,6 +105,61 @@ describe("several terminals in one window", function()
     return h
   end
 
+  describe("a number above 9999, which the clicks in the bar have for themselves", function()
+    local REASON = "count must be a number from 1 to 9999"
+
+    it("is refused as a count by every call, and starts nothing", function()
+      for _, count in ipairs({ 10000, 10001, 10002, 12345 }) do
+        local at = { count = count }
+        local calls = {
+          open = { terminal.open(at) },
+          toggle = { terminal.toggle(at) },
+          new = { terminal.new(at) },
+          hide = { terminal.hide(at) },
+          close = { terminal.close(at) },
+          switch = { terminal.switch(count) },
+          rename = { terminal.rename(at, "x") },
+          pin = { terminal.pin(at) },
+          adopt = { terminal.adopt(at) },
+          output = { terminal.output(at) },
+          send = { terminal.send("x", { count = count }) },
+          run = { terminal.run("x", { count = count }) },
+          direct = { terminal.run(jobs.sleeper(), { count = count, direct = true }) },
+        }
+        for name, answer in pairs(calls) do
+          assert.falsy(answer[1], name)
+          assert.truthy(
+            tostring(answer[2]):find(REASON, 1, true),
+            name .. ": " .. vim.inspect(answer)
+          )
+        end
+      end
+      assert.equals(0, #terminal.list(true))
+      assert.is_true(said(REASON))
+    end)
+
+    it("is refused before the toggle key, too", function()
+      api.nvim_feedkeys(vim.keycode("12345<A-h>"), "x", false)
+      assert.is_true(said(REASON))
+      assert.equals(0, #terminal.list(true))
+    end)
+
+    it("9999 is a terminal like any other", function()
+      assert.equals(9999, terminal.open({ count = 9999 }).number)
+      jobs.settle()
+    end)
+
+    it("is a name on the command line, and asked for as `number` the smallest free one", function()
+      setup({ commands = true })
+      vim.cmd("Terminal open 10001")
+      local named = terminal.list()[1]
+      assert.equals("10001", named.name)
+      assert.equals(2, named.number)
+      assert.equals(3, terminal.open({ name = "other", number = 10002 }).number)
+      jobs.settle()
+    end)
+  end)
+
   describe("switching", function()
     it("puts the other terminal into the same float and keeps the window as it is", function()
       local main = terminal.open()

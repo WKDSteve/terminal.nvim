@@ -24,7 +24,7 @@ local PROMPT_GRACE_MS = 500
 --- In every winbar of ours, so it is known again.
 local MARK = "v:lua.require'terminal.bar'"
 
---- The argument of a click that is not a number of a terminal (those end at 9999).
+--- The argument of a click that is not a number of a terminal (those end at `registry.MAX_NUMBER`).
 local CLICK_NEW = 10001
 local CLICK_OVERVIEW = 10002
 

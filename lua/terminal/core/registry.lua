@@ -10,6 +10,9 @@
 
 local M = {}
 
+--- The largest number a terminal can have: the clicks in the bar take 10001 and up for themselves.
+M.MAX_NUMBER = 9999
+
 ---@class Terminal.Registry
 ---@field private items table<string, Terminal.Handle>
 ---@field private order string[]
@@ -27,8 +30,8 @@ function M.make_id(root, name)
   return root .. "::" .. name
 end
 
---- The number a name spells ("3"), nil for any other name. Four digits at most, as in `:Terminal open 3`: a
---- date is a name, and the clicks in the bar take 10001 and up for themselves.
+--- The number a name spells ("3"), nil for any other name. Four digits at most (`MAX_NUMBER`), as in
+--- `:Terminal open 3`: a date is a name.
 ---@param name string
 ---@return integer|nil
 function M.spelled(name)
@@ -47,7 +50,7 @@ end
 
 ---@internal
 --- The number for the terminal `name` of `root`: 1 for the default terminal and for no other;
---- otherwise `wanted` when it is free, the number a name like "3" spells when that is free, else the
+--- otherwise `wanted` when it is free and not above `MAX_NUMBER`, the number a name like "3" spells when that is free, else the
 --- smallest free one from 2 up.
 ---@param root string
 ---@param name string
@@ -65,7 +68,7 @@ function Registry:number_for(root, name, wanted)
     end
   end
   for _, n in ipairs({ wanted or 0, M.spelled(name) or 0 }) do
-    if n >= 2 and n % 1 == 0 and not taken[n] then
+    if n >= 2 and n <= M.MAX_NUMBER and n % 1 == 0 and not taken[n] then
       return n
     end
   end

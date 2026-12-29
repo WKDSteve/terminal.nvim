@@ -224,8 +224,9 @@ function M.resolve_dir(dir, deps)
 end
 
 --- The number a count asks for (`3<A-h>` -> terminal 3). "No count" is `nil` or `0` (what
---- `vim.v.count` is without one) and has no number; anything else that is not a number from 1 up is a
---- mistake of the caller and is reported, not read as "no count". A fraction is cut off (`3.9` -> 3).
+--- `vim.v.count` is without one) and has no number; anything else that is not a number from 1 to
+--- `registry.MAX_NUMBER` is a mistake of the caller and is reported, not read as "no count". A fraction is
+--- cut off (`3.9` -> 3).
 ---@param count number|nil
 ---@return integer|nil number
 ---@return string|nil err
@@ -233,11 +234,13 @@ function M.number_for_count(count)
   if count == nil or count == 0 then
     return nil, nil
   end
-  if type(count) == "number" and count >= 1 and count < math.huge then
+  local max = require("terminal.core.registry").MAX_NUMBER
+  if type(count) == "number" and count >= 1 and count < max + 1 then
     return math.floor(count), nil
   end
   return nil,
-    ("count must be a number from 1 up (0 or nil: the default terminal), got %s"):format(
+    ("count must be a number from 1 to %d (0 or nil: the default terminal), got %s"):format(
+      max,
       tostring(count)
     )
 end
