@@ -3,7 +3,7 @@
 --
 -- `:Terminal close my server` used to act on the terminal "my" (and `send line my server
 -- --exec` to run the line there). Either the whole name arrives or the command is refused.
--- `send`, `open`, `toggle`, `hide` and `close` are doubles: no job is started, typed into or
+-- `send`, `open`, `toggle`, `hide`, `close` and `new` are doubles: no job is started, typed into or
 -- stopped.
 
 -- Hermetic: no multiplexer variables from the terminal the specs are run in.
@@ -15,6 +15,7 @@ local VERBS = {
   { verb = "hide", line = "Terminal hide %s" },
   { verb = "open", line = "Terminal open %s" },
   { verb = "toggle", line = "Terminal toggle %s" },
+  { verb = "new", line = "Terminal new %s" },
 }
 
 describe("a terminal name is never cut at its first blank", function()
@@ -51,7 +52,7 @@ describe("a terminal name is never cut at its first blank", function()
   end)
 
   it("routes without a name refuse surplus words and do nothing", function()
-    local names = { "new", "next", "prev", "overview", "pick", "cheatsheet", "run" }
+    local names = { "next", "prev", "overview", "pick", "cheatsheet", "run" }
     local kept, ran = {}, {}
     for _, name in ipairs(names) do
       kept[name] = terminal[name]
@@ -64,7 +65,6 @@ describe("a terminal name is never cut at its first blank", function()
       vim.cmd("Terminal next")
       assert.same({ "next" }, ran, "the control runs")
       for _, line in ipairs({
-        "Terminal new server",
         "Terminal next 2",
         "Terminal prev 2",
         "Terminal overview all",
