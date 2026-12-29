@@ -66,7 +66,8 @@ require("terminal").setup({
   -- equals the 'shell' option, Neovim closes the terminal itself after a clean `exit`, so no other
   -- terminal takes its window; a string avoids that.
   shell = "",
-  env = {},                 -- extra environment variables, e.g. { FOO = "1" }
+  env = {},                 -- extra environment variables, e.g. { FOO = "1" }, for every terminal;
+                            -- for a single one: terminal.run(argv, { direct = true, env = { ... } })
 
   -- Native terminals get $NVIM_ASK, the path of lib.nvim's `bin/nvim-ask`: a git hook or
   -- script in the terminal asks this Neovim with a dialog. See ask.md.
@@ -174,6 +175,13 @@ require("terminal").setup({
     ["goto"] = "<A-%d>",                   -- one key each for terminal 1 to 9: %d is the digit
     overview = "<A-?>",                    -- the terminals of the project; a key that is on an action above
                                            -- (cheatsheet = "<A-?>") stays there, the overview says so
+
+    -- The same terminals, one mode only: plain keys in Normal mode, where they cover `+`, `-` and `?`.
+    tab_new = "+",
+    tab_close = "-",                       -- asks first while something runs
+    tab_help = "?",                        -- the cheatsheet
+    tab_new_named = "<C-+>",               -- asks for the name
+    tab_help_insert = { "<C-?>", "<C-S-/>", "<C-S-ß>" }, -- terminal mode: the cheatsheet
   },
 
   -- The keys of the `:Terminal repos` float (see repos.md), named actions like `keymaps`: a string

@@ -38,6 +38,25 @@ buffer gets them, a terminal of another plugin neither (`new` alone is in the fi
 | `goto` | `<A-%d>` | One key each for terminal 1 to 9; `%d` stands for the digit (a pattern without it is refused). In Lua the name needs brackets: `["goto"] = false`. |
 | `overview` | `<A-?>` | Show the terminals of the project and these keys ([The overview](commands.md#the-overview)). |
 
+These are set in **one** mode only. In Normal mode of a terminal a plain key is enough; in terminal mode it
+would be typed into the shell.
+
+| Action | Default | Mode | Does |
+|---|---|---|---|
+| `tab_new` | `+` | normal | Start a terminal with the next free number, in this window. |
+| `tab_close` | `-` | normal | Close this terminal. While its shell or command runs it asks first, and the answer starts on "No"; one that has ended closes at once. |
+| `tab_help` | `?` | normal | Open the cheatsheet of the shell this terminal runs. |
+| `tab_new_named` | `<C-+>` | normal | Ask for a name, then start a terminal with it. Empty: one with a number. `:Terminal new <name>` does the same. |
+| `tab_help_insert` | `<C-?>` `<C-S-/>` `<C-S-ß>` | terminal | The same cheatsheet without leaving terminal mode; the key as different terminals and keyboards report it. |
+
+They cover three keys Neovim has in the scrollback: `+` and `-` (first word of the next / previous line; `j^` and
+`k^` do that too) and `?` (search backward; `/` and then `N` goes there too). `tab_help = false` gives one
+back.
+
+`<C-+>` and `<C-?>` only arrive where the outer terminal passes them on (kitty keyboard protocol). Many terminals
+keep Ctrl-+ to enlarge the font. Where one does not arrive, bind another key, e.g.
+`tab_help_insert = "<A-c>"`.
+
 A key that one of the actions in the first table has stays with that one: who set
 `cheatsheet = "<A-?>"` keeps the cheatsheet there. The overview (`:Terminal overview`) then says which
 action has no key.
@@ -80,7 +99,7 @@ nothing.
 ## Commands
 
 One command, created unless `commands = false`; see [commands.md](commands.md): bare `:Terminal`
-toggles the terminal in use, and `:Terminal` with `toggle open new next prev overview hide close pin adopt output list repos cheat send run`
+toggles the terminal in use, and `:Terminal` with `toggle open new rename next prev overview hide close pin adopt output list repos cheat send run`
 does the rest.
 
 `<Tab>` completes the terminal name from the terminals that are open in this project (read when

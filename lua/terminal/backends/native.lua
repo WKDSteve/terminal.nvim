@@ -244,6 +244,20 @@ local function float_of(handle)
   return own and vim.tbl_extend("force", float, own) or float
 end
 
+--- Bring the title of a terminal's floating windows in line with its name.
+---@param handle Terminal.Handle
+---@return nil
+function M.retitle(handle)
+  for _, win in ipairs(handle.bufnr and fn.win_findbuf(handle.bufnr) or {}) do
+    if api.nvim_win_get_config(win).relative ~= "" then
+      local frame = float_window(float_of(handle), handle.name)
+      if frame.title then
+        pcall(api.nvim_win_set_config, win, { title = frame.title, title_pos = frame.title_pos })
+      end
+    end
+  end
+end
+
 ---@internal
 --- The window among `wins` a person means: the current one, else one of this tab page, else the first.
 ---@param wins integer[] Not empty

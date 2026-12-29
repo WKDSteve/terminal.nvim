@@ -123,6 +123,7 @@ function M.check()
     { "lib.nvim.cross.platform.is_windows", "platform checks" },
     { "lib.nvim.terminal.osc", "escape sequences for the status export" },
     { "lib.nvim.debounce", "status debounce" },
+    { "lib.nvim.ui.dialog", "the question before a terminal is closed, the name of a new one" },
     { "lib.nvim.fs.json", "terminal definitions saved with a session" },
     { "lib.nvim.fs.portable", "saved directories relative to the session root" },
     { "lib.nvim.window.border", "the border of the floats" },

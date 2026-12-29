@@ -649,8 +649,10 @@ describe("several terminals in one window", function()
     local function alt_keys(bufnr, mode)
       local out = {}
       for _, map in ipairs(api.nvim_buf_get_keymap(bufnr, mode)) do
-        if vim.startswith(map.desc or "", "terminal: ") then
-          out[#out + 1] = map.lhs:match("^<M%-(.+)>$") or map.lhs
+        -- (the plain keys, `+` and the like: tab_keys_spec)
+        local key = map.lhs:match("^<M%-(.+)>$") or map.lhs:match("^<F%d>$")
+        if key and vim.startswith(map.desc or "", "terminal: ") then
+          out[#out + 1] = key
         end
       end
       table.sort(out)

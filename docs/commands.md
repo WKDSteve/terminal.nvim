@@ -7,7 +7,8 @@ One compound command, `:Terminal <action> [args] [flags]`, with `<Tab>` completi
 | `:Terminal` | Toggle the terminal in use, like `<A-h>` (see [Numbers](#numbers)). |
 | `:Terminal toggle [name] [--layout=] [--dir=]` | Focus when visible elsewhere, hide when focused, show when hidden, create when missing. |
 | `:Terminal open [name] [--layout=] [--dir=]` | Show and focus; create when needed. |
-| `:Terminal new [--layout=] [--dir=]` | Start a terminal with the next free number, like `<A-+>` (see [Switching in one window](#switching-in-one-window)). |
+| `:Terminal new [name] [--layout=] [--dir=]` | Start a terminal with the next free number, like `<A-+>`, and with a name if one is given (see [Switching in one window](#switching-in-one-window)). |
+| `:Terminal rename <name>` | Give the terminal you are in another name (see [Renaming](#renaming)). |
 | `:Terminal next`, `:Terminal prev` | Go to the terminal with the next / previous number, like `<A-n>` / `<A-p>`. |
 | `:Terminal overview` | The project's terminals with their state in a small window, like `<A-?>` (see [The overview](#the-overview)). |
 | `:Terminal hide [name]` | Close the window; the job keeps running. Without a name: the terminal you are in, else `main`. |
@@ -87,6 +88,21 @@ Normal mode everywhere else: a file has it too, unless something is mapped on it
 runs. In the terminals they take `<A-n>`, `<A-p>` and Alt with a digit from the shell (bash and zsh:
 history search, a count for the next command); `keymaps = { next = false, prev = false, ["goto"] = false }`
 gives them back.
+
+In Normal mode of a terminal plain keys do the most common things: `+` starts one, `-` closes this one (it asks while
+something runs), `?` opens the cheatsheet ([all keys](BINDINGS.md#in-the-terminals-of-this-plugin)).
+
+### Renaming
+
+`:Terminal rename <name>`, or `terminal.rename(target, name)`, changes the name; the number, the window and what runs in
+the terminal stay. It is refused, with the reason, for:
+
+- a name another terminal of the project has;
+- `main` (`default_name`), which is always terminal 1, in both directions;
+- a pane of tmux or WezTerm: the name is a mark on the pane by which another Neovim finds it.
+
+The number is not for moving: it is the key that goes to the terminal (`<A-3>`), so it stays with it for as long as
+it lives.
 
 ## The bar
 
@@ -259,6 +275,9 @@ terminal.toggle({ name = "build", layout = "vsplit" })
 terminal.open({ count = 3, focus = false })
 terminal.open({ dir = "docs/api" })  -- the terminal of that folder, see "A directory per call"
 terminal.new()           -- the next free number; { name =, layout =, dir =, focus = } as for `open`
+terminal.new_named()     -- asks for the name first
+terminal.close_here()    -- the terminal the cursor is in; asks while something runs in it
+terminal.rename(nil, "logs")  -- the terminal the cursor is in; or a target as for `open`, see "Renaming"
 terminal.next(); terminal.prev(); terminal.switch(3)  -- see "Switching in one window"
 terminal.overview()      -- opens or closes the overview
 terminal.hide(); terminal.close({ name = "build" })
@@ -284,7 +303,7 @@ Every function returns `nil, err` (or `false, err`) instead of raising. Only a p
 raises: `navigate` with a direction that is not `h`, `j`, `k` or `l`, or with a count that is not a
 number from 0 up.
 
-- `open`, `new`, `switch`, `next`, `prev`, `overview`, `toggle`, `send`, `run`, `pin` and `adopt` also **show** the failure to the user.
+- `open`, `new`, `rename`, `close_here`, `switch`, `next`, `prev`, `overview`, `toggle`, `send`, `run`, `pin` and `adopt` also **show** the failure to the user.
 - `hide` and `close` only **answer**: `false, "no terminal 'build' in this project"` when there is
   none, or `false, "...cannot close the window: E565: ..."` when Neovim refuses to close the window
   (`winfixbuf`, a text lock, the command-line window) -- or `"...cannot delete the buffer: E565: ..."`

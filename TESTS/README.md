@@ -17,6 +17,7 @@ the plugin manager's folder) and exits non-zero when anything is missing or red.
 | `native_spec.lua` | the native backend on real windows and jobs |
 | `api_spec.lua` | the public facade on the native backend; a directory per call (`target.dir`: the folder's terminal, its name and project, every spelling one terminal, what is not a directory refused) |
 | `switch_spec.lua` | several terminals in one window: the swap and what refuses it, `new` / `next` / `prev` / `switch`, the terminal that appears when one is closed, the keys in the terminals' buffers |
+| `tab_keys_spec.lua` | the plain keys in a terminal (`+`, `-`, `?`, Ctrl-+, Ctrl-?) and their modes, the question before closing, the name asked for, `rename` |
 | `bar_spec.lua` | the bar: what fits into a width; the frame of every border, the winbar, the signs for new output and an ended job, clicks, the settings |
 | `overview_spec.lua` | the window of `<A-?>`: its lines, its keys, going back in the mode it came from, keys that stay with other actions |
 | `projects_spec.lua` | two projects with the same names and numbers, the working directory in the other one: the keys of the overview, clicks in the bar, names given in a terminal |

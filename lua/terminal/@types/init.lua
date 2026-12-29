@@ -58,6 +58,11 @@
 ---@field prev string|string[]|false
 ---@field goto string|string[]|false A pattern with `%d` for the digit 1 to 9
 ---@field overview string|string[]|false
+---@field tab_new string|string[]|false
+---@field tab_close string|string[]|false
+---@field tab_help string|string[]|false
+---@field tab_new_named string|string[]|false
+---@field tab_help_insert string|string[]|false
 
 ---@class Terminal.RepoKeymapsConfig
 ---@field preset boolean
@@ -237,6 +242,11 @@
 ---@field prev? string|string[]|false
 ---@field goto? string|string[]|false A pattern with `%d` for the digit 1 to 9
 ---@field overview? string|string[]|false
+---@field tab_new? string|string[]|false
+---@field tab_close? string|string[]|false
+---@field tab_help? string|string[]|false
+---@field tab_new_named? string|string[]|false
+---@field tab_help_insert? string|string[]|false
 
 ---@class Terminal.RepoKeymapsOptions
 ---@field preset? boolean `false` binds none of them.

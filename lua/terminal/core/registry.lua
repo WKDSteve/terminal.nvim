@@ -89,6 +89,24 @@ function Registry:add(handle)
   self:changed()
 end
 
+--- Give a terminal another name; its number and its place stay. The caller has checked that the name is free.
+---@param handle Terminal.Handle
+---@param name string
+---@return nil
+function Registry:rename(handle, name)
+  local old = handle.id
+  local new = M.make_id(handle.root, name)
+  self.items[old] = nil
+  for i, id in ipairs(self.order) do
+    if id == old then
+      self.order[i] = new
+    end
+  end
+  handle.id, handle.name = new, name
+  self.items[new] = handle
+  self:changed()
+end
+
 ---@internal
 ---@return nil
 function Registry:changed()
