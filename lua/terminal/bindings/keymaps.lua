@@ -28,7 +28,8 @@ local LEAVE = "<C-\\><C-n>"
 ---@return nil
 local function clear_screen()
   local job = vim.bo.channel -- 0, not nil, without a channel
-  if job <= 0 then
+  -- One whose job has ended keeps its channel, and `chansend` raises on it.
+  if job <= 0 or vim.fn.jobwait({ job }, 0)[1] ~= -1 then
     return
   end
   local kind =
