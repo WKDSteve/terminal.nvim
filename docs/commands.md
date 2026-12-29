@@ -313,7 +313,7 @@ number from 0 up.
   later. The `:Terminal hide|close` command shows the reason.
 - A target must be a table with a non-empty string `name`, a `layout` of `float`, `split`, `vsplit`
   or `tab`, a boolean `focus`, a `dir` that is a directory on disk (see
-  [A directory per call](#a-directory-per-call)), and a `count` that is a number from 1 up (a fraction is cut off: `3.9`
+  [A directory per call](#a-directory-per-call)), and a `count` that is a number from 1 to 9999 (a fraction is cut off: `3.9`
   is terminal `"3"`; `0` or `nil` mean the default terminal; `count` is ignored when `name` is given);
   anything else fails with that reason and starts nothing. For `send` and `run` a `count` of `0` or
   `nil` means the `run.name` terminal.

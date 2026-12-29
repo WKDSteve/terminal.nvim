@@ -211,14 +211,12 @@ function M.run_fields(rec, into)
 end
 
 ---@internal
---- The largest number a file may give a terminal; a larger one is left out like any other wrong value.
-local MAX_NUMBER = 9999
-
----@internal
+--- A number a file may give a terminal; one above the largest is left out like any other wrong value.
 ---@param v any
 ---@return integer|nil
 local function number_ok(v)
-  if type(v) == "number" and v >= 1 and v <= MAX_NUMBER and v % 1 == 0 then
+  local max = require("terminal.core.registry").MAX_NUMBER
+  if type(v) == "number" and v >= 1 and v <= max and v % 1 == 0 then
     return v
   end
   return nil
