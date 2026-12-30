@@ -3,6 +3,8 @@
 --- window options on open, Kitty padding on startup/exit, auto-Insert.
 ---@see lib.nvim.bindings.autocmd
 
+local start_argv = require("terminal.utils.start_argv")
+
 local M = {}
 
 --- How long exit waits for `kitty @ set-spacing` to restore the padding. The process is local and
@@ -60,7 +62,7 @@ local function kitty(cfg)
   local enter_argv = kitty_argv(cfg.kitty.enter_padding, cfg.kitty.enter_margin)
   local leave_argv = kitty_argv(cfg.kitty.leave_padding, cfg.kitty.leave_margin)
   local function run(argv, wait)
-    local ok, proc = pcall(vim.system, argv, { text = true })
+    local ok, proc = pcall(vim.system, start_argv(argv), { text = true })
     if ok and wait then
       pcall(function()
         proc:wait(KITTY_RESTORE_WAIT_MS)

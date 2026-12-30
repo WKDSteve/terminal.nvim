@@ -15,6 +15,7 @@
 
 local registry_mod = require("terminal.core.registry")
 local Env = require("terminal.core.env")
+local is_installed = require("terminal.utils.is_installed")
 
 local M = {}
 
@@ -81,7 +82,7 @@ function M.available(env)
   if not Env.set(env.TMUX_PANE) then
     return false, "$TMUX_PANE is not set"
   end
-  if vim.fn.executable("tmux") ~= 1 then
+  if not is_installed("tmux") then
     return false, "`tmux` is not on $PATH"
   end
   return true, nil

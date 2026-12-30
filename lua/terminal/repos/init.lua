@@ -12,6 +12,8 @@
 
 local classify = require("terminal.repos.classify")
 local exec_result = require("terminal.core.exec").result
+local start_argv = require("terminal.utils.start_argv")
+local is_installed = require("terminal.utils.is_installed")
 
 local M = {}
 
@@ -70,9 +72,10 @@ function M.default_exec(cmd, cwd, on_done)
     )
     return
   end
+  local argv = start_argv(cmd)
   local ok = pcall(
     vim.system,
-    cmd,
+    argv,
     { cwd = cwd, text = true, timeout = timeout_ms, env = BACKGROUND_ENV },
     function(res)
       -- A killed `git` reports code 0 and a signal: its half list must not read as "clean".
@@ -306,7 +309,7 @@ function M.collect(roots, opts, on_done)
   local exec = opts.exec or M.default_exec
   local has_gh = opts.has_gh
   if has_gh == nil then
-    has_gh = vim.fn.executable("gh") == 1
+    has_gh = is_installed("gh")
   end
   local config = require("terminal.config")
   local local_ms = opts.local_interval_ms or config.get("repos.local_interval_ms")

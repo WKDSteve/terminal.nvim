@@ -10,6 +10,8 @@
 -- Not `lib.nvim.cross.run_argv`: its timeout kills the whole process tree with a grace period
 -- (measured on Windows: a 300 ms limit took 1.2 s to return), and `run` blocks the editor. The
 -- result codes below are the same ones (124, 128 + signal).
+local start_argv = require("terminal.utils.start_argv")
+
 local M = {}
 
 --- How long a command may take unless the caller names its own limit. A local multiplexer answers
@@ -34,6 +36,7 @@ end
 ---@return Terminal.ExecResult
 function M.run(argv, opts)
   opts = opts or {}
+  argv = start_argv(argv)
   local ok, res = pcall(function()
     return vim
       .system(argv, {
@@ -79,6 +82,7 @@ local KILL_GRACE_MS = 1000
 ---@return vim.SystemObj|nil process # nil when it could not be started
 function M.spawn(argv, opts, on_done)
   opts = opts or {}
+  argv = start_argv(argv)
   local timeout = opts.timeout or M.DEFAULT_TIMEOUT_MS
   local finished = false
   local timer = vim.uv.new_timer()

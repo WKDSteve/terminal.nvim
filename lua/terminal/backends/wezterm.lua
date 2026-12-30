@@ -15,6 +15,7 @@
 
 local registry_mod = require("terminal.core.registry")
 local Env = require("terminal.core.env")
+local is_installed = require("terminal.utils.is_installed")
 
 local M = {}
 
@@ -82,7 +83,7 @@ function M.available(env)
   if not Env.inside(env, "wezterm") then
     return false, "not running inside WezTerm ($WEZTERM_PANE is not set)"
   end
-  if vim.fn.executable("wezterm") ~= 1 then
+  if not is_installed("wezterm") then
     return false, "`wezterm` is not on $PATH"
   end
   return true, nil
