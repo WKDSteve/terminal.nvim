@@ -309,7 +309,8 @@ describe("terminal.cheatsheet (finding and loading sheets)", function()
   it("a folder of the user wins over the built-in sheet", function()
     write("bash.md", "# mine\n\n## Only\nx\n")
     local sheet = assert(sheets.load("bash", { dir = dir }))
-    assert.equals(dir .. "/bash.md", sheet.path)
+    -- Neovim 0.13 on Windows: `tempname()` has `/`, `expand()` of it `\`
+    assert.equals(vim.fs.normalize(dir .. "/bash.md"), vim.fs.normalize(sheet.path))
     assert.equals(1, #sheet.sections)
   end)
 
