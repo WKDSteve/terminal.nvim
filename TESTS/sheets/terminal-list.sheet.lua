@@ -66,7 +66,4 @@ return {
     { wait = [[_G.names() == "beta"]] },
     { expect = [[_G.prompt()]] },
   },
-  manual = {
-    "In a real session: <C-s> in :Terminal list shows the prompt, what is typed there runs in that terminal",
-  },
 }

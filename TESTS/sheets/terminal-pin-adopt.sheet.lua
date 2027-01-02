@@ -1,5 +1,5 @@
 -- Bindings checklist: :Terminal pin and :Terminal adopt. No multiplexer runs here: the refusal without one is real, the
--- rest goes through the fake `wezterm cli` of TESTS/support/fakes.lua. A real pane is a person's check.
+-- rest goes through the fake `wezterm cli` of TESTS/support/fakes.lua. A real pane: terminal-pin-tmux-real.sheet.lua.
 return {
   id = "terminal.pin-adopt",
   feature = "terminal.pin-adopt",
@@ -60,6 +60,6 @@ return {
     { wait = [[_G.mux_called("kill-pane") and _G.names() == ""]] },
   },
   manual = {
-    "Inside real tmux and real WezTerm: :Terminal pin makes a pane that outlives Neovim, :Terminal adopt follows its screen",
+    "Inside real WezTerm: :Terminal pin makes a pane that outlives Neovim, :Terminal adopt follows its screen (tmux: terminal.pin-tmux-real)",
   },
 }

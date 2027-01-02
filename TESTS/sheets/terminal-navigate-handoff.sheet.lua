@@ -1,6 +1,6 @@
 -- Inside tmux, <C-h/j/k/l> at Neovim's edge start a real `tmux` process (detached, through terminal.core.exec).
--- `tmux` is a recording stand-in on the PATH: what the plugin starts is checked, that real tmux moves its focus is a
--- person's check (terminal-navigate.sheet.lua drives the window motion through an in-memory recorder).
+-- `tmux` is a recording stand-in on the PATH: what the plugin starts is checked, that real tmux moves its focus is
+-- terminal-navigate-tmux-real.sheet.lua (terminal-navigate.sheet.lua drives the window motion through an in-memory recorder).
 return {
   id = "terminal.navigate-handoff",
   feature = "terminal.navigate",
@@ -41,8 +41,5 @@ return {
       timeout = 5000,
     },
     { wait = [[vim.api.nvim_get_mode().mode ~= "t"]], note = "and terminal mode is left" },
-  },
-  manual = {
-    "Inside real tmux: <C-l> at Neovim's right edge moves the focus into the pane on the right",
   },
 }

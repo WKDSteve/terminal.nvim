@@ -72,8 +72,4 @@ return {
       note = "and a warning says so",
     },
   },
-  manual = {
-    "Neovim started in the project with sessions.nvim's autoload: a terminal opened with :Terminal open --dir=<folder> (or Terminal here in the tree) is back in that folder, toggle shows it",
-    "The same with the folder deleted before the start: the terminal is in the project's directory and the warning is readable, not lost behind the start screen",
-  },
 }

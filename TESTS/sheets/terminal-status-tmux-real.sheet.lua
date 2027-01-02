@@ -60,7 +60,4 @@ return {
     },
     { expect = [[_G.tmux_gone()]], note = "and leaves no socket" },
   },
-  manual = {
-    "In the own tmux with a status line that shows #{@terminal_mode}: the mode follows Neovim's and nothing stays behind after :qa",
-  },
 }
