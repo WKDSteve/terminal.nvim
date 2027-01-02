@@ -68,7 +68,8 @@ local INIT = write("init.lua", {
   ("vim.opt.rtp:append(%q)"):format(vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(lib)))),
   "vim.o.swapfile = false",
   "vim.opt.shortmess:append('I')",
-  "require('terminal').setup({ shell = { 'sh' } })",
+  "require('terminal').setup({ shell = { 'sh' }, keymaps = {"
+    .. " nav_left = '<C-h>', nav_right = '<C-l>', window_right = '<C-l>' } })",
 })
 
 ---The command line of a Neovim for a pane, reachable for `_G.remote(name, ...)`.
@@ -146,6 +147,22 @@ end
 ---@param pane string
 function _G.tmux_nvim(name, pane)
   _G.tmux(name, "new-window", "-c", BASE, unpack(_G.pane_nvim(pane)))
+end
+
+---The id of the pane that has the focus in the server `name`.
+---@param name string
+---@return string
+function _G.tmux_focus(name)
+  return (_G.tmux(name, "display-message", "-p", "#{pane_id}"))
+end
+
+---The value of `format` in the pane `pane` of the server `name`.
+---@param name string
+---@param pane string
+---@param format string
+---@return string
+function _G.tmux_of(name, pane, format)
+  return (_G.tmux(name, "display-message", "-p", "-t", pane, format))
 end
 
 ---Attaches a client to the server `name`, in a terminal of this editor: what it draws is what a user sees.
