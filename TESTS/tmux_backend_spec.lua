@@ -1087,6 +1087,30 @@ describe("terminal.status.exporters.tmux", function()
     exporter.run, vim.env.TMUX_PANE = saved_run, saved_pane
   end)
 
+  it("publish and clear keep to the pane although $TMUX_PANE is gone by then", function()
+    local saved_run, saved_pane = exporter.run, vim.env.TMUX_PANE
+    local seen = {}
+    -- Test double: records the argv instead of running tmux.
+    ---@diagnostic disable-next-line: duplicate-set-field
+    exporter.run = function(argv)
+      seen[#seen + 1] = argv
+      return { code = 0, stderr = "" }
+    end
+    exporter.available({ TMUX = "/tmp/tmux-1/default,1,0", TMUX_PANE = "%9" })
+    vim.env.TMUX_PANE = nil
+    local kept = exporter.publish(vim.json.encode({ mode = "n" }))
+    exporter.available({}) -- no pane is known any more: publish refuses, clear still has the one written
+    local ok, why = exporter.publish(vim.json.encode({ mode = "i" }))
+    exporter.clear()
+    exporter.run, vim.env.TMUX_PANE = saved_run, saved_pane
+    assert.is_true(kept)
+    assert.is_false(ok)
+    assert.equals("$TMUX_PANE is not set", why)
+    assert.equals(2, #seen)
+    assert.same({ "tmux", "set-option", "-p", "-t", "%9" }, vim.list_slice(seen[1], 1, 5))
+    assert.same({ "tmux", "set-option", "-p", "-u", "-t", "%9" }, vim.list_slice(seen[2], 1, 6))
+  end)
+
   it("a publish that fails half-way still counts as published (so clear cleans up)", function()
     local saved_run, saved_pane = exporter.run, vim.env.TMUX_PANE
     vim.env.TMUX_PANE = "%9"

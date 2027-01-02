@@ -30,8 +30,12 @@ local M = {}
 
 M.name = "tmux"
 
---- Whether this instance wrote the pane options (and so has to remove them).
-local owned = false
+--- The pane whose options this instance wrote (and so has to remove). Kept, not read from
+--- `$TMUX_PANE` again: that may be unset or another one by the time of `clear`.
+local owned ---@type string|nil
+
+--- The pane `available` was told, for when `$TMUX_PANE` is gone later (`:unlet $TMUX_PANE`).
+local told ---@type string|nil
 
 --- Runs a tmux command and waits. The status publish itself does not block (`publish_async`); this
 --- serves `publish` (synchronous, kept for callers that need the answer) and `clear` (at exit, where
@@ -74,12 +78,14 @@ local check = nil
 ---@return string|nil reason
 function M.available(env)
   check = nil
+  told = nil
   if not Env.inside(env, "tmux") then
     return false, "not running inside tmux ($TMUX is not set)"
   end
   if not Env.set(env.TMUX_PANE) then
     return false, "$TMUX_PANE is not set"
   end
+  told = env.TMUX_PANE
   if Env.set(env.NVIM) then
     check = { address = env.NVIM, state = "pending" }
   end
@@ -235,7 +241,10 @@ end
 ---@return boolean ok
 ---@return string|nil err
 function M.publish(json, data)
-  local pane = vim.env.TMUX_PANE
+  local pane = vim.env.TMUX_PANE or told
+  if not pane then
+    return false, "$TMUX_PANE is not set"
+  end
   if data == nil then
     local ok, decoded = pcall(vim.json.decode, json)
     if not ok or type(decoded) ~= "table" then
@@ -244,7 +253,7 @@ function M.publish(json, data)
     data = decoded
   end
   -- Set before the call: a chain that fails half-way has still written some of the options.
-  owned = true
+  owned = pane
   local res = M.run(command(pane, M.fields(data), false))
   if res.code ~= 0 then
     return false, failure(res)
@@ -302,7 +311,10 @@ end
 ---@return boolean ok # false when the request is unusable (done is not called then)
 ---@return string|nil err
 function M.publish_async(json, data, done)
-  local pane = vim.env.TMUX_PANE
+  local pane = vim.env.TMUX_PANE or told
+  if not pane then
+    return false, "$TMUX_PANE is not set"
+  end
   if data == nil then
     local ok, decoded = pcall(vim.json.decode, json)
     if not ok or type(decoded) ~= "table" then
@@ -311,7 +323,7 @@ function M.publish_async(json, data, done)
     data = decoded
   end
   -- Set before the call: a chain that fails half-way has still written some of the options.
-  owned = true
+  owned = pane
   local argv = command(pane, M.fields(data), false)
   if inflight then
     pending = { argv = argv, done = done }
@@ -326,10 +338,11 @@ end
 ---@return boolean ok
 ---@return string|nil err
 function M.clear()
-  if not owned then
+  local pane = owned
+  if not pane then
     return true, nil
   end
-  owned = false
+  owned = nil
   -- A publish still running must end before the options go, or it would write them back.
   epoch = epoch + 1
   pending = nil
@@ -339,7 +352,6 @@ function M.clear()
     end)
   end
   inflight = nil
-  local pane = vim.env.TMUX_PANE
   local res = M.run(command(pane, M.fields({}), true))
   if res.code ~= 0 then
     return false, failure(res)
